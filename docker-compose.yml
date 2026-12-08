@@ -72,6 +72,8 @@ services:
       - iris-prod
     expose:
       - "80"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # reach the non-container IRIS of the host (superserver 1970)
     restart: unless-stopped
     environment:
     - ISC_CSP_CONF_FILE=/webgateway/CSP.conf
