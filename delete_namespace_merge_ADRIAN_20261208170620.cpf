@@ -1,0 +1,12 @@
+[Actions]
+DeleteDatabase:Name=ADRIAN_DATA,Directory=/databases/mgr/ADRIAN_DATA
+DeleteDatabase:Name=ADRIAN_CODE,Directory=/databases/mgr/ADRIAN_CODE
+DeleteNamespace:Name=ADRIAN
+DeleteResource:Name=%DB_ADRIAN_DATA
+DeleteResource:Name=%DB_ADRIAN_CODE
+DeleteApplication:Name=/csp/healthshare/adrian	
+DeleteApplication:Name=/csp/healthshare/adrian/bulkfhir	
+DeleteApplication:Name=/csp/healthshare/adrian/bulkfhir/api	
+DeleteApplication:Name=/csp/healthshare/adrian/services
+DeleteRole:Name=ADRIAN_ROLE
+DeleteUser:Name=ADRIAN

@@ -10,6 +10,7 @@ services:
     ports:
       - ${IRIS_PORT_DEV}:1972
       - 9000-9200:9000-9200
+      - 19000-19100:19000-19100
     volumes:
       - dev_${ISC_DATA_DIRECTORY}:/${ISC_DATA_DIRECTORY}
       - dev_journal:/journal
