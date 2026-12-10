@@ -1,0 +1,12 @@
+[Actions]
+DeleteDatabase:Name=RONALD_DATA,Directory=/databases/mgr/RONALD_DATA
+DeleteDatabase:Name=RONALD_CODE,Directory=/databases/mgr/RONALD_CODE
+DeleteNamespace:Name=RONALD
+DeleteResource:Name=%DB_RONALD_DATA
+DeleteResource:Name=%DB_RONALD_CODE
+DeleteApplication:Name=/csp/healthshare/ronald	
+DeleteApplication:Name=/csp/healthshare/ronald/bulkfhir	
+DeleteApplication:Name=/csp/healthshare/ronald/bulkfhir/api	
+DeleteApplication:Name=/csp/healthshare/ronald/services
+DeleteRole:Name=RONALD_ROLE
+DeleteUser:Name=RONALD

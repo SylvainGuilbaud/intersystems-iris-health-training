@@ -1,0 +1,2990 @@
+ROUTINE data.patient.1 [Type=INT,Generated]
+ ;data.patient.1
+ ;Generated for class data.patient.  Do NOT edit. 12/10/2026 12:05:21PM
+ ;;51774869;data.patient
+ ;
+SQLUPPER(v,l) { quit $zu(28,v,7,$g(l,32767)) }
+ALPHAUP(v,r) { quit $zu(28,v,6) }
+STRING(v,l) { quit $zu(28,v,9,$g(l,32767)) }
+SQLSTRING(v,l) { quit $zu(28,v,8,$g(l,32767)) }
+UPPER(v) { quit $zu(28,v,5) }
+MVR(v) { quit $zu(28,v,2) }
+TRUNCATE(v,l) { quit $e(v,1,$g(l,3641144)) }
+%BindExport(dev,Seen,RegisterOref,AllowedDepth,AllowedCapacity) methodimpl {
+   i $d(Seen(+$this)) q 1
+   Set Seen(+$this)=$this
+   s sc = 1
+ s proporef=..birthPlace
+ s proporef=..createdBy
+ s proporef=..homeAddress
+   d:RegisterOref InitObjVar^%SYS.BINDSRV($this)
+   i dev'="" s t=$io u dev i $zobjexport($this_"",3)+$zobjexport($this."%%OID",3)+$zobjexport($this,3)!1 u t
+ If AllowedDepth>0 Set AllowedDepth = AllowedDepth - 1
+ If AllowedCapacity>0 Set AllowedCapacity = AllowedCapacity - 1/3
+ s proporef=..birthPlace
+       i proporef'="" s sc=1 i AllowedDepth'=0,AllowedCapacity'=0 s sc=proporef.%BindExport(dev,.Seen,RegisterOref,AllowedDepth,AllowedCapacity) q:('sc) sc
+ s proporef=..createdBy
+       i proporef'="" s sc=1 i AllowedDepth'=0,AllowedCapacity'=0 s sc=proporef.%BindExport(dev,.Seen,RegisterOref,AllowedDepth,AllowedCapacity) q:('sc) sc
+ s proporef=..homeAddress
+       i proporef'="" s sc=1 i AllowedDepth'=0,AllowedCapacity'=0 s sc=proporef.%BindExport(dev,.Seen,RegisterOref,AllowedDepth,AllowedCapacity) q:('sc) sc
+   Quit sc }
+%BuildDeferredIndices(lockFlag=0,journalFlag=1) methodimpl {
+	return $$Error^%apiOBJ(5758,"%Storage.Persistent::%BuildDeferredIndices") }
+%BuildIndices(pIndexList="",pAutoPurge=1,pLockFlag=0,pJournalFlag="",pStartID="",pEndID="",pIgnoreIndexList="",pKeepSelectability=0,pNumberJobs="") methodimpl {
+	if ($listlength(pIndexList)=1)&&($listget(pIndexList,1)="") { RETURN 1 }
+	set class=$classname(),tBuildFlags=1,tBuildFlags(class)=$c(0),tPtr=0,tStatus=1
+	while $listnext(pIndexList,tPtr,tIndex) {
+		continue:tIndex=""
+		if '$d(^oddCOM(class,"i",tIndex)) { set tStatus=$select(+tStatus:$$Error^%apiOBJ(5066,class_"::"_tIndex),1:$$AppendStatus^%occSystem(tStatus,$$Error^%apiOBJ(5066,class_"::"_tIndex))) }
+	}
+	RETURN:('tStatus) tStatus
+	if ((pIndexList="")||($listfind(pIndexList,"IPPIdx"))),'$lf(pIgnoreIndexList,"IPPIdx") { set $e(tBuildFlags(class),1)=$c(1) }
+	RETURN ..%BuildIndexInternal(.pLockFlag,.pAutoPurge,.pStartID,.pEndID,.pIndexList,.tBuildFlags,"^data.patientD",0,.pJournalFlag,0,,pKeepSelectability,pNumberJobs) }
+%BuildIndicesSegment(pStartID,pEndID,pIndexHandle=0,pLockFlag=1,pFirstRange=0,pJob="",pTableConversion="") methodimpl {
+	New %tIndexBuffer
+	Try {
+		set tStatus=1,tLocked=0
+		If pLockFlag'=2,$Ascii(pIndexHandle($classname()),1),$SortBegin(^data.patientI("IPPIdx")),$increment(^IRIS.TempIndexBuild(pJob,1)) { Do $system.Event.Create($name(^IRIS.TempIndexBuild(pJob,1))) }
+		set tPrefetch=$prefetchon(^data.patientD)
+		If 'pFirstRange||('$data(^data.patientD(pStartID))) { Set tID=$order(^data.patientD(pStartID)) } Else { Set tID=pStartID }
+		While tID'="",(pEndID="")||(tID']]pEndID) {
+			If pLockFlag=2 {
+				Set tSC = ..%LockId(tID,1)
+				If ('tSC) {
+					Set tStatus=$select(+tStatus:tSC,1:$$AppendStatus^%occSystem(tStatus,tSC))
+					Set tID=$order(^data.patientD(tID))
+					Continue
+				}
+			}
+			If pLockFlag'=2||($data(^data.patientD(tID))) {
+				Set tSC=..%FileIndices(tID,.pIndexHandle)
+				If ('tSC) { Set tStatus=$select(+tStatus:tSC,1:$$AppendStatus^%occSystem(tStatus,tSC)) }
+			}
+			Do:pLockFlag=2 ..%UnlockId(tID,1,1)
+			set tID=$order(^data.patientD(tID))
+		}
+	}
+	Catch tException {
+		Set tSC=tException.AsStatus(),tStatus=$select(+tStatus:tSC,1:$$AppendStatus^%occSystem(tStatus,tSC))
+	}
+	If pLockFlag'=2,$Ascii(pIndexHandle($classname()),1) {
+		If $increment(^IRIS.TempIndexBuild(pJob,1),-1)=0 { Do $system.Event.Delete($name(^IRIS.TempIndexBuild(pJob,1))) } Else { Try { Do $system.Event.Wait($name(^IRIS.TempIndexBuild(pJob,1))) } Catch {} }
+		If $SortEnd(^data.patientI("IPPIdx")) {}
+	}
+	set:$Get(tPrefetch) tPrefetch=$prefetchoff(^data.patientD)
+	RETURN tStatus }
+%CheckConstraints(pID,pConstraintList="",pCheckDisabled=0,pErrorInfo) methodimpl {
+	if (''..%OnDetermineClass($select(pID="":"",1:$listbuild(pID_"")),.tMSTC)) && (tMSTC '= $classname()) { quit $classmethod(tMSTC,"%CheckConstraints",pID,pConstraintList) } else { quit 1 } }
+%CheckConstraintsForExtent(pConstraintList="",pCheckDisabled=0,pErrorLog) [ SQLCODE,tID ] methodimpl { New %ROWCOUNT,%ROWID,%msg,SQLCODE,tID 
+	kill pErrorLog set tStatusAll = 1, pErrorLog = 0 if '$listvalid(pConstraintList) { set pConstraintList = $listfromstring(pConstraintList) }
+	 ;---&sql(declare ext cursor for select %ID into :tID FROM %NOPARALLEL data.patient)
+ 	 ;--- ** SQL PUBLIC Variables: %ROWCOUNT, %ROWID, %msg, SQLCODE, tID
+	 
+	 ;---&sql(open ext)
+	if $g(%ext03052)'="" { s SQLCODE=-101 } else { try { s %ext03052="%sqlcq."_$tr($namespace,"%_-$@:/\[]^ .","pudssssssssss")_$case($zu(115,2),0:".u",1:".x",3:".v",:"."_$zu(115,2))_"EGSCO7ukO8Gv2peIxQrUIR4nrx8",%ext03052=$classmethod(%ext03052,"%New") } catch { if ($ze'["<CLASS DOES NOT EXIST>"&&($ze'["<NOROUTINE>")||($ze'[%ext03052)),$ze'["<ZSQLU>" { throw } } if '$isobject(%ext03052) { s %ext03052=$$%0dsqlA() } }
+	if SQLCODE '< 0 {
+		for {
+			 ;---&sql(fetch ext)
+ 			 ;--- ** SQL PUBLIC Variables: %ROWCOUNT, %ROWID, %msg, SQLCODE
+			if $isobject($g(%ext03052))'=1 { s SQLCODE=-102 } else { do %ext03052.FET() }
+			if SQLCODE { if SQLCODE=100 { quit } elseif SQLCODE<0 { set tStatusAll = $select(+tStatusAll:$$Error^%apiOBJ(5521,SQLCODE,$Get(%msg)),1:$$AppendStatus^%occSystem(tStatusAll,$$Error^%apiOBJ(5521,SQLCODE,$Get(%msg)))) quit } }
+			set tStatus = ..%CheckConstraints(tID,pConstraintList,pCheckDisabled,.tErrorInfo)
+			if ('tStatus) { set tStatusAll = $select(+tStatusAll:tStatus,1:$$AppendStatus^%occSystem(tStatusAll,tStatus)) set:pErrorLog<1000 pErrorLog = pErrorLog + 1, pErrorLog(pErrorLog) = tErrorInfo _ $Listbuild(tStatus) }
+		}
+		 ;---&sql(close ext)
+		if '$isobject($get(%ext03052)) { set SQLCODE=-102 } else { set SQLCODE=0 kill %ext03052 }
+	}
+	quit tStatusAll }
+ q
+%0dsqlA()	n %xxsql,%xxoref
+	s %xxsql("S",1)="DECLARE ext CURSOR FOR SELECT %ID INTO :tID FROM %NOPARALLEL data . patient"
+	s %xxsql("M","%occSqlfuncinc")=$c(1),%xxsql("M","ALLOCGVEC")=$c(1),%xxsql("M","CACHENAMES")="",%xxsql("M","FORKNETDMN")=$c(1)
+	s %xxsql("M","HASHLOCK")=$c(1),%xxsql("M","NETNEWHASH")=$c(1),%xxsql("M","USEDIRCACHE")=$c(1),%xxsql("M","USEGCNT")=2,%xxsql("M","USEGOFF")=$c(1)
+	s %xxsql("M","USELOST")=$c(1),%xxsql("M","ZVERSION")=$c(1),%xxsql("I","%PVA")="",%xxsql("I","%callout")="",%xxsql("I","%jsonMap")=""
+	s %xxsql("I","%occSqlfunc")="",%xxsql("I","%sySystem")="",%xxsql("I","%systemInclude")="",%xxsql("I","%xmlMap")="",%xxsql("NS")="TRAINING",%xxsql("PToolsCTI")=$LB(,"-1:0:0::0:1")
+	s %xxoref=$$BuildQuery^%SYS.SQLSRV(.%xxsql,$lb("Logical","","","data",0,"",),",0,ext,","data.patient.CLS",1)
+	i $g(SQLCODE) { s tID="" }
+	q %xxoref
+%ComposeOid(id) methodimpl {
+	set tCLASSNAME = $listget($g(^data.patientD(id)),1)
+	if tCLASSNAME="" { quit $select(id="":"",1:$listbuild(id_"","data.patient")) }
+	set tClass=$piece(tCLASSNAME,$extract(tCLASSNAME),*-1)
+	set:tClass'["." tClass="User."_tClass
+	quit $select(id="":"",1:$listbuild(id_"",tClass)) }
+%Construct(initvalue) methodimpl {
+	Set i%%Concurrency=$zu(115,10),i%createdAt=$zdt($horolog, 3),i%isTemporary="0"
+	Kill i%birthPlace,i%homeAddress
+	Quit 1 }
+%ConstructCloneInit(object,deep=0,cloned,location) methodimpl {
+	Set i%"%%OID"=""
+	If deep>0 {
+		If $data(i%birthPlace),$isobject(..birthPlace)=1 Set r%birthPlace=r%birthPlace.%ConstructClone(1,.cloned),i%birthPlace=""
+		If $isobject(..createdBy)=1 Set r%createdBy=r%createdBy.%ConstructClone(1,.cloned),i%createdBy=""
+		If $data(i%homeAddress),$isobject(..homeAddress)=1 Set r%homeAddress=r%homeAddress.%ConstructClone(1,.cloned),i%homeAddress=""
+	}
+	Quit 1 }
+%DeleteData(id,concurrency) methodimpl {
+	Quit:id="" $$Error^%apiOBJ(5812)
+	set $Ztrap="DeleteDataERR" set lockok=0,sc=""
+	If concurrency {
+		Lock +(^data.patientD(id)#"E"):$zu(115,4)
+		Set lockok=$s('$t:0,1:$case($SYSTEM.Lock.ReturnCode(),0:1,2:2,4:2,:0))
+		Set:lockok=2&&($tlevel) %0CacheLock($classname(),"E")=1
+		If 'lockok {
+			Quit $$Error^%apiOBJ(5803,$classname())
+		}
+	}
+	If ($Data(^data.patientD(id))) {
+		Set bsv0N1=^data.patientD(id)
+		If $data(^oddEXTR($classname())) {
+			Set fc=""
+			For {
+				Set fc=$order(^rINDEXEXT("F",$classname(),"%1","f",fc))
+				Quit:fc=""
+				Set fk=""
+				For {
+					Set fk=$order(^rINDEXEXT("F",$classname(),"%1","f",fc,fk))
+					Quit:fk=""
+					Set sc=$classmethod(fc,fk_"Delete",id)
+					If ('sc) { Goto DeleteDataEXIT }
+				}
+			}
+			Set fc=""
+			For {
+				Set fc=$order(^rINDEXEXT("F",$classname(),"IDKEY","f",fc))
+				Quit:fc=""
+				Set fk=""
+				For {
+					Set fk=$order(^rINDEXEXT("F",$classname(),"IDKEY","f",fc,fk))
+					Quit:fk=""
+					Set sc=$classmethod(fc,fk_"Delete",id)
+					If ('sc) { Goto DeleteDataEXIT }
+				}
+			}
+		}
+		Set tNew(1)=id,tSQLCODE=0
+		Do ..%SQLGetOld(id,.tNew,.tOld,.tSQLCODE)
+		If tSQLCODE < 0 {
+			Set sc=$$Error^%apiOBJ(5521,tSQLCODE,"Error loading old values for Object triggers"_$select($get(%msg)'="":": "_%msg,1:""))
+			Goto DeleteDataEXIT
+		}
+		Kill ^data.patientI("IPPIdx",$zu(28,$listget(bsv0N1,2),7,32768),id)
+		Kill ^data.patientD(id)
+		Try {
+			Do ..%ExecuteAfterTriggers("DELETE",$select(id="":"",1:$listbuild(id_"",$classname())),"",.tOld)
+		} Catch tException {
+			Set sc=tException.AsStatus()
+			Goto DeleteDataEXIT
+		}
+		Set sc=1
+	}
+	Else { Set sc=$$Error^%apiOBJ(5810,$classname(),id) }
+DeleteDataEXIT
+	if (''sc) {
+		set context=$system.Context.SQL() if $g(context.Stats)<$zu(99) { do AggregateStats^%SYS.SQLSRV() }
+		set sHash="^data.patient^2"
+		set $lg(sCnt,,,sRowCnt)=$g(context.Stats($namespace,sHash)),context.Stats($namespace,sHash)=$lb(sCnt+1,,,sRowCnt+1)
+	}
+	If concurrency,lockok {
+		Lock -(^data.patientD(id)#"E")
+	}
+DeleteDataRET	Set $Ztrap = ""
+	QUIT sc
+DeleteDataERR	Set $Ztrap = "DeleteDataRET"
+	Set sc = $$Error^%apiOBJ(5002,$ZE)
+	Goto DeleteDataEXIT }
+%ExecuteAfterTriggers(%oper,pOid="",pNew,pOld) methodimpl {
+	new %msg,%ok set %msg="",%ok=1, pNew(1) = $listget(pOid) //  'AFTER' trigger(s)
+	if %oper="INSERT" {
+		if $Isobject($Get(pNew)) { set tOref = pNew }
+	}
+	if %oper="UPDATE" {
+		if $Isobject($Get(pNew)) { 
+			set tOref = pNew
+		}
+	}
+	if %oper="DELETE" {
+		set pOld(1)=pNew(1)
+	}
+	do:("DELETE"[%oper) ..CubeDeleteExecute(%oper,.pNew,.pOld,.pChanged,.%ok,.%msg) if '%ok { throw ##class(%Exception.SQL).CreateFromSQLCODE(-13_$s(%oper="INSERT":0,%oper="UPDATE":3,1:5),$g(%msg)) }
+	do:("INSERT"[%oper) ..CubeInsertExecute(%oper,.pNew,.pOld,.pChanged,.%ok,.%msg) if '%ok { throw ##class(%Exception.SQL).CreateFromSQLCODE(-13_$s(%oper="INSERT":0,%oper="UPDATE":3,1:5),$g(%msg)) }
+	do:("UPDATE"[%oper) ..CubeUpdateExecute(%oper,.pNew,.pOld,.pChanged,.%ok,.%msg) if '%ok { throw ##class(%Exception.SQL).CreateFromSQLCODE(-13_$s(%oper="INSERT":0,%oper="UPDATE":3,1:5),$g(%msg)) }
+}
+%Exists(oid="") methodimpl {
+	Quit ..%ExistsId($listget(oid)) }
+%ExistsId(id) methodimpl {
+	Try { set tExists = $s(id="":0,$d(^data.patientD(id)):1,1:0) } catch tException { set tExists = 0 if '(tException.%IsA("%Exception.SystemException")) { throw tException } elseif tException.Name'="<SUBSCRIPT>" { ZT $ZE } } quit tExists }
+%FileIndices(id,pIndexHandle=0,pVectorBuffer) methodimpl {
+	try {
+		Set bsv0N2=$Get(^data.patientD(id))
+		Set bsv0N3=$listget(bsv0N2,1)
+		if bsv0N3'="" {
+			set bsv0N1=$piece(bsv0N3,"~",*-1)
+			set:bsv0N1'["." bsv0N1="User."_bsv0N1
+			if bsv0N1'="" { RETURN $classmethod(bsv0N1,"%FileIndices",id,.pIndexHandle) }
+		}
+		If ('pIndexHandle)||($Ascii($Get(pIndexHandle("data.patient")),1)=1) {
+			Set bsv0N4=$zu(28,$listget(bsv0N2,2),7,32768)
+			Set ^data.patientI("IPPIdx",bsv0N4,id)=$listget(bsv0N2,1)
+		}
+	}
+	catch {
+		RETURN $$Error^%apiOBJ(5002,$ze)
+	}
+	RETURN 1
+getbuffered(glo,&vectorbuffer,id)
+	if '$d(vectorbuffer(id)) { set vectorbuffer(id)=$g(@glo) }
+	RETURN vectorbuffer(id) }
+%InitExtentData() methodimpl
+	try {
+		set:'$d(^data.patientD) ^data.patientD=""
+		set:'$d(^data.patientI) ^data.patientI=""
+	} catch { RETURN $$Error^%apiOBJ(5001,$ze) }
+	RETURN 1
+%InsertBatch(objects,concurrency=0,useTransactions=0) methodimpl {
+	try {
+		set numerrs=0,errs="",cnt=0,ptr=0,insertedCnt=0
+		while $listnext(objects,ptr,data) {
+			set cnt=cnt+1
+			set lock=0
+			if (useTransactions) tstart
+			set id=$i(^data.patientD)
+			try {
+				set tInnerException = ""
+				;
+				if concurrency { lock +(^data.patientD(id)#"E"):$zu(115,4) set lock=$s('$t:0,1:$case($SYSTEM.Lock.ReturnCode(),0:1,2:2,4:2,:0)) set:lock=2&&($tlevel) %0CacheLock($classname(),"E")=1 if 'lock { Throw ##class(%Exception.StatusException).ThrowIfInterrupt($$Error^%apiOBJ(5803,$classname())) } }
+				set tNew(1)=id
+				set ^data.patientD(id)=data
+				set ^data.patientI("IPPIdx",$zu(28,$listget(data,2),7,32768),id)=$listget(data,1)
+				do ..%ExecuteAfterTriggers("INSERT",$select(id="":"",1:$listbuild(id_"",$classname())),.tNew)
+				set insertedCnt=insertedCnt+1
+				if (useTransactions) { tcommit }
+			}
+			catch tInnerException {
+				set newerr=$lb(cnt,tInnerException.AsStatus())
+				if '($length(errs)+$length(newerr)>32767) { set numerrs=numerrs+1, errs=errs_newerr }
+				if (useTransactions) && ($Tlevel) trollback
+			}
+			if lock lock -(^data.patientD(id)#"E")
+		}
+		set context=$system.Context.SQL() if $g(context.Stats)<$zu(99) { do AggregateStats^%SYS.SQLSRV() }
+		set sHash="^data.patient^"_1
+		set $lg(sCnt,,,sRowCnt)=$g(context.Stats($namespace,sHash)),context.Stats($namespace,sHash)=$lb(sCnt+1,,,sRowCnt+insertedCnt)
+	}
+	catch tException {
+		set newerr=$lb($g(cnt),tException.AsStatus())
+		if '($length(errs)+$length(newerr)>32767) { set numerrs=numerrs+1, errs=errs_newerr }
+	}
+	QUIT ($lb(numerrs))_errs }
+%JSONExportInternal() methodimpl {
+  Set sc=1
+  Write "{" Set sep=""
+  Set value=..IPP
+  If value'="" {
+    Write sep_"""IPP"":"""_$select((value=$c(0)):"",1:$zcvt(value,"O","JSON"))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..lastName
+  If value'="" {
+    Write sep_"""lastName"":"""_$select((value=$c(0)):"",1:$zcvt(value,"O","JSON"))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..birthName
+  If value'="" {
+    Write sep_"""birthName"":"""_$select((value=$c(0)):"",1:$zcvt(value,"O","JSON"))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..firstName
+  If value'="" {
+    Write sep_"""firstName"":"""_$select((value=$c(0)):"",1:$zcvt(value,"O","JSON"))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..email
+  If value'="" {
+    Write sep_"""email"":"""_$select((value=$c(0)):"",1:$zcvt(value,"O","JSON"))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..mobilePhone
+  If value'="" {
+    Write sep_"""mobilePhone"":"""_$select((value=$c(0)):"",1:$zcvt(value,"O","JSON"))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..phone
+  If value'="" {
+    Write sep_"""phone"":"""_$select((value=$c(0)):"",1:$zcvt(value,"O","JSON"))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..otherPhone
+  If value'="" {
+    Write sep_"""otherPhone"":"""_$select((value=$c(0)):"",1:$zcvt(value,"O","JSON"))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..sex
+  If value'="" {
+    Write sep_"""sex"":"_value
+    Set $extract(sep,1)=","
+  }
+  Set value=..DOB
+  If value'="" {
+    Write sep_"""DOB"":"""_$select(value="":"",1:$zdate(value,3,,,,,-672045))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..homeAddress
+  If value'=""&&'value.%IsNull() {
+    Write sep_"""homeAddress"":"
+    Set sc=value.%JSONExportInternal() If ('sc) Goto %JSONExportExit
+    Set $extract(sep,1)=","
+  }
+  Set value=..nationality
+  If value'="" {
+    Write sep_"""nationality"":"""_$select((value=$c(0)):"",1:$zcvt(value,"O","JSON"))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..birthPlace
+  If value'=""&&'value.%IsNull() {
+    Write sep_"""birthPlace"":"
+    Set sc=value.%JSONExportInternal() If ('sc) Goto %JSONExportExit
+    Set $extract(sep,1)=","
+  }
+  Set value=..SSN
+  If value'="" {
+    Write sep_"""SSN"":"""_$select((value=$c(0)):"",1:$zcvt(value,"O","JSON"))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..INS
+  If value'="" {
+    Write sep_"""INS"":"""_$select((value=$c(0)):"",1:$zcvt(value,"O","JSON"))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..status
+  If value'="" {
+    Write sep_"""status"":"""_$select((value=$c(0)):"",1:$zcvt(value,"O","JSON"))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..createdAt
+  If value'="" {
+    Write sep_"""createdAt"":"""_$select(value="":"",1:$translate(value," ","T")_"Z")_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..updatedAt
+  If value'="" {
+    Write sep_"""updatedAt"":"""_$select(value="":"",1:$translate(value," ","T")_"Z")_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..isTemporary
+  If value'="" {
+    Write sep_"""isTemporary"":"_$select(value:"true",1:"false")
+    Set $extract(sep,1)=","
+  }
+  Set value=..anonymat
+  If value'="" {
+    Write sep_"""anonymat"":"""_$select((value=$c(0)):"",1:$zcvt(value,"O","JSON"))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..maritalStatus
+  If value'="" {
+    Write sep_"""maritalStatus"":"""_$select((value=$c(0)):"",1:$zcvt(value,"O","JSON"))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..professionalCategory
+  If value'="" {
+    Write sep_"""professionalCategory"":"""_$select((value=$c(0)):"",1:$zcvt(value,"O","JSON"))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..DOD
+  If value'="" {
+    Write sep_"""DOD"":"""_$select(value="":"",1:$zdate(value,3,,,,,-672045))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..createdBy
+  If value'="" {
+    Write sep_"""createdBy"":"
+    Set sc=value.%JSONExportInternal() If ('sc) Goto %JSONExportExit
+    Set $extract(sep,1)=","
+  }
+  Write "}"
+%JSONExportExit Quit sc }
+%JSONExportToStringInternal() methodimpl {
+  Set sc=1
+  Set %export=%export_"{" Set sep=""
+  Set value=..IPP
+  If value'="" {
+    Set %export=%export_sep_"""IPP"":"""_$select((value=$c(0)):"",1:$zcvt(value,"O","JSON"))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..lastName
+  If value'="" {
+    Set %export=%export_sep_"""lastName"":"""_$select((value=$c(0)):"",1:$zcvt(value,"O","JSON"))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..birthName
+  If value'="" {
+    Set %export=%export_sep_"""birthName"":"""_$select((value=$c(0)):"",1:$zcvt(value,"O","JSON"))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..firstName
+  If value'="" {
+    Set %export=%export_sep_"""firstName"":"""_$select((value=$c(0)):"",1:$zcvt(value,"O","JSON"))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..email
+  If value'="" {
+    Set %export=%export_sep_"""email"":"""_$select((value=$c(0)):"",1:$zcvt(value,"O","JSON"))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..mobilePhone
+  If value'="" {
+    Set %export=%export_sep_"""mobilePhone"":"""_$select((value=$c(0)):"",1:$zcvt(value,"O","JSON"))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..phone
+  If value'="" {
+    Set %export=%export_sep_"""phone"":"""_$select((value=$c(0)):"",1:$zcvt(value,"O","JSON"))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..otherPhone
+  If value'="" {
+    Set %export=%export_sep_"""otherPhone"":"""_$select((value=$c(0)):"",1:$zcvt(value,"O","JSON"))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..sex
+  If value'="" {
+    Set %export=%export_sep_"""sex"":"_value
+    Set $extract(sep,1)=","
+  }
+  Set value=..DOB
+  If value'="" {
+    Set %export=%export_sep_"""DOB"":"""_$select(value="":"",1:$zdate(value,3,,,,,-672045))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..homeAddress
+  If value'=""&&'value.%IsNull() {
+    Set %export=%export_sep_"""homeAddress"":"
+    Set sc=value.%JSONExportToStringInternal() If ('sc) Goto %JSONExportExitToString
+    Set $extract(sep,1)=","
+  }
+  Set value=..nationality
+  If value'="" {
+    Set %export=%export_sep_"""nationality"":"""_$select((value=$c(0)):"",1:$zcvt(value,"O","JSON"))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..birthPlace
+  If value'=""&&'value.%IsNull() {
+    Set %export=%export_sep_"""birthPlace"":"
+    Set sc=value.%JSONExportToStringInternal() If ('sc) Goto %JSONExportExitToString
+    Set $extract(sep,1)=","
+  }
+  Set value=..SSN
+  If value'="" {
+    Set %export=%export_sep_"""SSN"":"""_$select((value=$c(0)):"",1:$zcvt(value,"O","JSON"))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..INS
+  If value'="" {
+    Set %export=%export_sep_"""INS"":"""_$select((value=$c(0)):"",1:$zcvt(value,"O","JSON"))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..status
+  If value'="" {
+    Set %export=%export_sep_"""status"":"""_$select((value=$c(0)):"",1:$zcvt(value,"O","JSON"))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..createdAt
+  If value'="" {
+    Set %export=%export_sep_"""createdAt"":"""_$select(value="":"",1:$translate(value," ","T")_"Z")_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..updatedAt
+  If value'="" {
+    Set %export=%export_sep_"""updatedAt"":"""_$select(value="":"",1:$translate(value," ","T")_"Z")_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..isTemporary
+  If value'="" {
+    Set %export=%export_sep_"""isTemporary"":"_$select(value:"true",1:"false")
+    Set $extract(sep,1)=","
+  }
+  Set value=..anonymat
+  If value'="" {
+    Set %export=%export_sep_"""anonymat"":"""_$select((value=$c(0)):"",1:$zcvt(value,"O","JSON"))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..maritalStatus
+  If value'="" {
+    Set %export=%export_sep_"""maritalStatus"":"""_$select((value=$c(0)):"",1:$zcvt(value,"O","JSON"))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..professionalCategory
+  If value'="" {
+    Set %export=%export_sep_"""professionalCategory"":"""_$select((value=$c(0)):"",1:$zcvt(value,"O","JSON"))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..DOD
+  If value'="" {
+    Set %export=%export_sep_"""DOD"":"""_$select(value="":"",1:$zdate(value,3,,,,,-672045))_""""
+    Set $extract(sep,1)=","
+  }
+  Set value=..createdBy
+  If value'="" {
+    Set %export=%export_sep_"""createdBy"":"
+    Set sc=value.%JSONExportToStringInternal() If ('sc) Goto %JSONExportExitToString
+    Set $extract(sep,1)=","
+  }
+  Set %export=%export_"}"
+%JSONExportExitToString Quit sc }
+%JSONImportInternal() methodimpl {
+  Set sc=1
+  Set testInvalidField=1
+  Set proplist("IPP")=""
+  Set field="IPP" Set jsontype=$CASE(%JSONObject.%GetTypeCodeOf(field),1:"unassigned",2:"null",3:"boolean",4:"boolean",5:"string",6:"string",7:"string",8:"string",9:"number",10:"number",11:"number",12:"number",13:"number",14:"number",15:"number",16:"oref",17:"array",18:"object",31:"unassigned",:"UNKNOWN")
+  If jsontype'="unassigned" {
+    If (jsontype="string")&&(%JSONObject.%Get(field)="") Set jsontype="null"
+    If jsontype="null" {
+      Goto %JSONImportRequired
+    } Else {
+      If jsontype'="string" Goto %JSONImportError
+      Set data=%JSONObject.IPP
+      If ('$s(($l(data)'>20):1,1:$$Error^%apiOBJ(7201,data,20))) Goto %JSONImportError
+      If data="" Set data=$c(0)
+      Set ..IPP=data
+    }
+  } Else { Goto %JSONImportRequired }
+  Set proplist("lastName")=""
+  Set field="lastName" Set jsontype=$CASE(%JSONObject.%GetTypeCodeOf(field),1:"unassigned",2:"null",3:"boolean",4:"boolean",5:"string",6:"string",7:"string",8:"string",9:"number",10:"number",11:"number",12:"number",13:"number",14:"number",15:"number",16:"oref",17:"array",18:"object",31:"unassigned",:"UNKNOWN")
+  If jsontype'="unassigned" {
+    If (jsontype="string")&&(%JSONObject.%Get(field)="") Set jsontype="null"
+    If jsontype="null" {
+      Set ..lastName=""
+    } Else {
+      If jsontype'="string" Goto %JSONImportError
+      Set data=%JSONObject.lastName
+      If ('$s(($l(data)'>250):1,1:$$Error^%apiOBJ(7201,data,250))) Goto %JSONImportError
+      If data="" Set data=$c(0)
+      Set ..lastName=data
+    }
+  }
+  Set proplist("birthName")=""
+  Set field="birthName" Set jsontype=$CASE(%JSONObject.%GetTypeCodeOf(field),1:"unassigned",2:"null",3:"boolean",4:"boolean",5:"string",6:"string",7:"string",8:"string",9:"number",10:"number",11:"number",12:"number",13:"number",14:"number",15:"number",16:"oref",17:"array",18:"object",31:"unassigned",:"UNKNOWN")
+  If jsontype'="unassigned" {
+    If (jsontype="string")&&(%JSONObject.%Get(field)="") Set jsontype="null"
+    If jsontype="null" {
+      Set ..birthName=""
+    } Else {
+      If jsontype'="string" Goto %JSONImportError
+      Set data=%JSONObject.birthName
+      If ('$s(($l(data)'>250):1,1:$$Error^%apiOBJ(7201,data,250))) Goto %JSONImportError
+      If data="" Set data=$c(0)
+      Set ..birthName=data
+    }
+  }
+  Set proplist("firstName")=""
+  Set field="firstName" Set jsontype=$CASE(%JSONObject.%GetTypeCodeOf(field),1:"unassigned",2:"null",3:"boolean",4:"boolean",5:"string",6:"string",7:"string",8:"string",9:"number",10:"number",11:"number",12:"number",13:"number",14:"number",15:"number",16:"oref",17:"array",18:"object",31:"unassigned",:"UNKNOWN")
+  If jsontype'="unassigned" {
+    If (jsontype="string")&&(%JSONObject.%Get(field)="") Set jsontype="null"
+    If jsontype="null" {
+      Set ..firstName=""
+    } Else {
+      If jsontype'="string" Goto %JSONImportError
+      Set data=%JSONObject.firstName
+      If ('$s(($l(data)'>250):1,1:$$Error^%apiOBJ(7201,data,250))) Goto %JSONImportError
+      If data="" Set data=$c(0)
+      Set ..firstName=data
+    }
+  }
+  Set proplist("email")=""
+  Set field="email" Set jsontype=$CASE(%JSONObject.%GetTypeCodeOf(field),1:"unassigned",2:"null",3:"boolean",4:"boolean",5:"string",6:"string",7:"string",8:"string",9:"number",10:"number",11:"number",12:"number",13:"number",14:"number",15:"number",16:"oref",17:"array",18:"object",31:"unassigned",:"UNKNOWN")
+  If jsontype'="unassigned" {
+    If (jsontype="string")&&(%JSONObject.%Get(field)="") Set jsontype="null"
+    If jsontype="null" {
+      Set ..email=""
+    } Else {
+      If jsontype'="string" Goto %JSONImportError
+      Set data=%JSONObject.email
+      If ('$s(($l(data)'>250)&&(data?1.(1AN,1".",1"-",1"_")1"@"1.(1AN,1"-")1"."1.(1AN,1"-")):1,$l(data)>250:$$Error^%apiOBJ(7201,data,250),1:$$Error^%apiOBJ(7209,data,"1.(1AN,1""."",1""-"",1""_"")1""@""1.(1AN,1""-"")1"".""1.(1AN,1""-"")"))) Goto %JSONImportError
+      If data="" Set data=$c(0)
+      Set ..email=data
+    }
+  }
+  Set proplist("mobilePhone")=""
+  Set field="mobilePhone" Set jsontype=$CASE(%JSONObject.%GetTypeCodeOf(field),1:"unassigned",2:"null",3:"boolean",4:"boolean",5:"string",6:"string",7:"string",8:"string",9:"number",10:"number",11:"number",12:"number",13:"number",14:"number",15:"number",16:"oref",17:"array",18:"object",31:"unassigned",:"UNKNOWN")
+  If jsontype'="unassigned" {
+    If (jsontype="string")&&(%JSONObject.%Get(field)="") Set jsontype="null"
+    If jsontype="null" {
+      Set ..mobilePhone=""
+    } Else {
+      If jsontype'="string" Goto %JSONImportError
+      Set data=%JSONObject.mobilePhone
+      If ('$s(($l(data)'>20):1,1:$$Error^%apiOBJ(7201,data,20))) Goto %JSONImportError
+      If data="" Set data=$c(0)
+      Set ..mobilePhone=data
+    }
+  }
+  Set proplist("phone")=""
+  Set field="phone" Set jsontype=$CASE(%JSONObject.%GetTypeCodeOf(field),1:"unassigned",2:"null",3:"boolean",4:"boolean",5:"string",6:"string",7:"string",8:"string",9:"number",10:"number",11:"number",12:"number",13:"number",14:"number",15:"number",16:"oref",17:"array",18:"object",31:"unassigned",:"UNKNOWN")
+  If jsontype'="unassigned" {
+    If (jsontype="string")&&(%JSONObject.%Get(field)="") Set jsontype="null"
+    If jsontype="null" {
+      Set ..phone=""
+    } Else {
+      If jsontype'="string" Goto %JSONImportError
+      Set data=%JSONObject.phone
+      If ('$s(($l(data)'>20):1,1:$$Error^%apiOBJ(7201,data,20))) Goto %JSONImportError
+      If data="" Set data=$c(0)
+      Set ..phone=data
+    }
+  }
+  Set proplist("otherPhone")=""
+  Set field="otherPhone" Set jsontype=$CASE(%JSONObject.%GetTypeCodeOf(field),1:"unassigned",2:"null",3:"boolean",4:"boolean",5:"string",6:"string",7:"string",8:"string",9:"number",10:"number",11:"number",12:"number",13:"number",14:"number",15:"number",16:"oref",17:"array",18:"object",31:"unassigned",:"UNKNOWN")
+  If jsontype'="unassigned" {
+    If (jsontype="string")&&(%JSONObject.%Get(field)="") Set jsontype="null"
+    If jsontype="null" {
+      Set ..otherPhone=""
+    } Else {
+      If jsontype'="string" Goto %JSONImportError
+      Set data=%JSONObject.otherPhone
+      If ('$s(($l(data)'>20):1,1:$$Error^%apiOBJ(7201,data,20))) Goto %JSONImportError
+      If data="" Set data=$c(0)
+      Set ..otherPhone=data
+    }
+  }
+  Set proplist("sex")=""
+  Set field="sex" Set jsontype=$CASE(%JSONObject.%GetTypeCodeOf(field),1:"unassigned",2:"null",3:"boolean",4:"boolean",5:"string",6:"string",7:"string",8:"string",9:"number",10:"number",11:"number",12:"number",13:"number",14:"number",15:"number",16:"oref",17:"array",18:"object",31:"unassigned",:"UNKNOWN")
+  If jsontype'="unassigned" {
+    If (jsontype="string")&&(%JSONObject.%Get(field)="") Set jsontype="null"
+    If jsontype="null" {
+      Set ..sex=""
+    } Else {
+      If jsontype'="number" Goto %JSONImportError
+      Set data=%JSONObject.sex
+      Set data=$s($tr(data,"Ee(),.")'=data:"",1:$number(data,"I")) Goto:data="" %JSONImportError If ('$s(data'[","&&(",1,2,3,"[(","_data_",")):1,1:$$Error^%apiOBJ(7205,data,",1,2,3"))) Goto %JSONImportError
+      Set ..sex=data
+    }
+  }
+  Set proplist("DOB")=""
+  Set field="DOB" Set jsontype=$CASE(%JSONObject.%GetTypeCodeOf(field),1:"unassigned",2:"null",3:"boolean",4:"boolean",5:"string",6:"string",7:"string",8:"string",9:"number",10:"number",11:"number",12:"number",13:"number",14:"number",15:"number",16:"oref",17:"array",18:"object",31:"unassigned",:"UNKNOWN")
+  If jsontype'="unassigned" {
+    If (jsontype="string")&&(%JSONObject.%Get(field)="") Set jsontype="null"
+    If jsontype="null" {
+      Set ..DOB=""
+    } Else {
+      If jsontype'="string" Goto %JSONImportError
+      Set data=%JSONObject.DOB
+      Set data=$select(data="":"",1:$zdateh(data,3,,,,,-672045,,"")) Goto:data="" %JSONImportError If ('$s($zu(115,13)&&(data=$c(0)):1,$isvalidnum(data,0,-672045,2980013):1,'$isvalidnum(data):$$Error^%apiOBJ(7207,data),data<-672045:$$Error^%apiOBJ(7204,data,-672045),1:$$Error^%apiOBJ(7203,data,2980013))) Goto %JSONImportError
+      Set ..DOB=data
+    }
+  }
+  Set proplist("homeAddress")=""
+  Set field="homeAddress" Set jsontype=$CASE(%JSONObject.%GetTypeCodeOf(field),1:"unassigned",2:"null",3:"boolean",4:"boolean",5:"string",6:"string",7:"string",8:"string",9:"number",10:"number",11:"number",12:"number",13:"number",14:"number",15:"number",16:"oref",17:"array",18:"object",31:"unassigned",:"UNKNOWN")
+  If jsontype'="unassigned" {
+    If (jsontype="string")&&(%JSONObject.%Get(field)="") Set jsontype="null"
+    If jsontype="null" {
+      Set ..homeAddress=""
+    } Else {
+      If jsontype="object" {
+        Set newobj=##class(data.address).%JSONNew(%JSONObject,$this)
+        Set saveJSON=%JSONObject
+        Set %JSONObject=%JSONObject.homeAddress
+        Set sc=newobj.%JSONImportInternal()
+        Set %JSONObject=saveJSON
+        If ('sc) Goto %JSONImportExit
+        Set ..homeAddress=newobj
+      } ElseIf jsontype="oref" {
+        Set ..homeAddress=%JSONObject.homeAddress
+      } Else { Goto %JSONImportError }
+    }
+  }
+  Set proplist("nationality")=""
+  Set field="nationality" Set jsontype=$CASE(%JSONObject.%GetTypeCodeOf(field),1:"unassigned",2:"null",3:"boolean",4:"boolean",5:"string",6:"string",7:"string",8:"string",9:"number",10:"number",11:"number",12:"number",13:"number",14:"number",15:"number",16:"oref",17:"array",18:"object",31:"unassigned",:"UNKNOWN")
+  If jsontype'="unassigned" {
+    If (jsontype="string")&&(%JSONObject.%Get(field)="") Set jsontype="null"
+    If jsontype="null" {
+      Set ..nationality=""
+    } Else {
+      If jsontype'="string" Goto %JSONImportError
+      Set data=%JSONObject.nationality
+      If ('$s(($l(data)'>50):1,1:$$Error^%apiOBJ(7201,data,50))) Goto %JSONImportError
+      If data="" Set data=$c(0)
+      Set ..nationality=data
+    }
+  }
+  Set proplist("birthPlace")=""
+  Set field="birthPlace" Set jsontype=$CASE(%JSONObject.%GetTypeCodeOf(field),1:"unassigned",2:"null",3:"boolean",4:"boolean",5:"string",6:"string",7:"string",8:"string",9:"number",10:"number",11:"number",12:"number",13:"number",14:"number",15:"number",16:"oref",17:"array",18:"object",31:"unassigned",:"UNKNOWN")
+  If jsontype'="unassigned" {
+    If (jsontype="string")&&(%JSONObject.%Get(field)="") Set jsontype="null"
+    If jsontype="null" {
+      Set ..birthPlace=""
+    } Else {
+      If jsontype="object" {
+        Set newobj=##class(data.address).%JSONNew(%JSONObject,$this)
+        Set saveJSON=%JSONObject
+        Set %JSONObject=%JSONObject.birthPlace
+        Set sc=newobj.%JSONImportInternal()
+        Set %JSONObject=saveJSON
+        If ('sc) Goto %JSONImportExit
+        Set ..birthPlace=newobj
+      } ElseIf jsontype="oref" {
+        Set ..birthPlace=%JSONObject.birthPlace
+      } Else { Goto %JSONImportError }
+    }
+  }
+  Set proplist("SSN")=""
+  Set field="SSN" Set jsontype=$CASE(%JSONObject.%GetTypeCodeOf(field),1:"unassigned",2:"null",3:"boolean",4:"boolean",5:"string",6:"string",7:"string",8:"string",9:"number",10:"number",11:"number",12:"number",13:"number",14:"number",15:"number",16:"oref",17:"array",18:"object",31:"unassigned",:"UNKNOWN")
+  If jsontype'="unassigned" {
+    If (jsontype="string")&&(%JSONObject.%Get(field)="") Set jsontype="null"
+    If jsontype="null" {
+      Set ..SSN=""
+    } Else {
+      If jsontype'="string" Goto %JSONImportError
+      Set data=%JSONObject.SSN
+      If ('$s(($l(data)'>20):1,1:$$Error^%apiOBJ(7201,data,20))) Goto %JSONImportError
+      If data="" Set data=$c(0)
+      Set ..SSN=data
+    }
+  }
+  Set proplist("INS")=""
+  Set field="INS" Set jsontype=$CASE(%JSONObject.%GetTypeCodeOf(field),1:"unassigned",2:"null",3:"boolean",4:"boolean",5:"string",6:"string",7:"string",8:"string",9:"number",10:"number",11:"number",12:"number",13:"number",14:"number",15:"number",16:"oref",17:"array",18:"object",31:"unassigned",:"UNKNOWN")
+  If jsontype'="unassigned" {
+    If (jsontype="string")&&(%JSONObject.%Get(field)="") Set jsontype="null"
+    If jsontype="null" {
+      Set ..INS=""
+    } Else {
+      If jsontype'="string" Goto %JSONImportError
+      Set data=%JSONObject.INS
+      If ('$s(($l(data)'>50):1,1:$$Error^%apiOBJ(7201,data,50))) Goto %JSONImportError
+      If data="" Set data=$c(0)
+      Set ..INS=data
+    }
+  }
+  Set proplist("status")=""
+  Set field="status" Set jsontype=$CASE(%JSONObject.%GetTypeCodeOf(field),1:"unassigned",2:"null",3:"boolean",4:"boolean",5:"string",6:"string",7:"string",8:"string",9:"number",10:"number",11:"number",12:"number",13:"number",14:"number",15:"number",16:"oref",17:"array",18:"object",31:"unassigned",:"UNKNOWN")
+  If jsontype'="unassigned" {
+    If (jsontype="string")&&(%JSONObject.%Get(field)="") Set jsontype="null"
+    If jsontype="null" {
+      Set ..status=""
+    } Else {
+      If jsontype'="string" Goto %JSONImportError
+      Set data=%JSONObject.status
+      If ('$s(data'[","&&(",qualified,unqualified,deleted,"[(","_$select(data=$c(0):"",1:data)_",")):1,1:$$Error^%apiOBJ(7205,data,",qualified,unqualified,deleted"))) Goto %JSONImportError
+      If data="" Set data=$c(0)
+      Set ..status=data
+    }
+  }
+  Set proplist("createdAt")=""
+  Set field="createdAt" Set jsontype=$CASE(%JSONObject.%GetTypeCodeOf(field),1:"unassigned",2:"null",3:"boolean",4:"boolean",5:"string",6:"string",7:"string",8:"string",9:"number",10:"number",11:"number",12:"number",13:"number",14:"number",15:"number",16:"oref",17:"array",18:"object",31:"unassigned",:"UNKNOWN")
+  If jsontype'="unassigned" {
+    If (jsontype="string")&&(%JSONObject.%Get(field)="") Set jsontype="null"
+    If jsontype="null" {
+      Set ..createdAt=""
+    } Else {
+      If jsontype'="string" Goto %JSONImportError
+      Set data=%JSONObject.createdAt
+      Set data=..createdAtXSDToLogical(data) Goto:data="" %JSONImportError If ('..createdAtIsValid(data)) Goto %JSONImportError
+      Set ..createdAt=data
+    }
+  }
+  Set proplist("updatedAt")=""
+  Set field="updatedAt" Set jsontype=$CASE(%JSONObject.%GetTypeCodeOf(field),1:"unassigned",2:"null",3:"boolean",4:"boolean",5:"string",6:"string",7:"string",8:"string",9:"number",10:"number",11:"number",12:"number",13:"number",14:"number",15:"number",16:"oref",17:"array",18:"object",31:"unassigned",:"UNKNOWN")
+  If jsontype'="unassigned" {
+    If (jsontype="string")&&(%JSONObject.%Get(field)="") Set jsontype="null"
+    If jsontype="null" {
+      Set ..updatedAt=""
+    } Else {
+      If jsontype'="string" Goto %JSONImportError
+      Set data=%JSONObject.updatedAt
+      Set data=..updatedAtXSDToLogical(data) Goto:data="" %JSONImportError If ('..updatedAtIsValid(data)) Goto %JSONImportError
+      Set ..updatedAt=data
+    }
+  }
+  Set proplist("isTemporary")=""
+  Set field="isTemporary" Set jsontype=$CASE(%JSONObject.%GetTypeCodeOf(field),1:"unassigned",2:"null",3:"boolean",4:"boolean",5:"string",6:"string",7:"string",8:"string",9:"number",10:"number",11:"number",12:"number",13:"number",14:"number",15:"number",16:"oref",17:"array",18:"object",31:"unassigned",:"UNKNOWN")
+  If jsontype'="unassigned" {
+    If (jsontype="string")&&(%JSONObject.%Get(field)="") Set jsontype="null"
+    If jsontype="null" {
+      Set ..isTemporary=""
+    } Else {
+      If jsontype'="boolean" Goto %JSONImportError
+      Set ..isTemporary=%JSONObject.isTemporary
+    }
+  }
+  Set proplist("anonymat")=""
+  Set field="anonymat" Set jsontype=$CASE(%JSONObject.%GetTypeCodeOf(field),1:"unassigned",2:"null",3:"boolean",4:"boolean",5:"string",6:"string",7:"string",8:"string",9:"number",10:"number",11:"number",12:"number",13:"number",14:"number",15:"number",16:"oref",17:"array",18:"object",31:"unassigned",:"UNKNOWN")
+  If jsontype'="unassigned" {
+    If (jsontype="string")&&(%JSONObject.%Get(field)="") Set jsontype="null"
+    If jsontype="null" {
+      Set ..anonymat=""
+    } Else {
+      If jsontype'="string" Goto %JSONImportError
+      Set data=%JSONObject.anonymat
+      If ('$s(($l(data)'>50):1,1:$$Error^%apiOBJ(7201,data,50))) Goto %JSONImportError
+      If data="" Set data=$c(0)
+      Set ..anonymat=data
+    }
+  }
+  Set proplist("maritalStatus")=""
+  Set field="maritalStatus" Set jsontype=$CASE(%JSONObject.%GetTypeCodeOf(field),1:"unassigned",2:"null",3:"boolean",4:"boolean",5:"string",6:"string",7:"string",8:"string",9:"number",10:"number",11:"number",12:"number",13:"number",14:"number",15:"number",16:"oref",17:"array",18:"object",31:"unassigned",:"UNKNOWN")
+  If jsontype'="unassigned" {
+    If (jsontype="string")&&(%JSONObject.%Get(field)="") Set jsontype="null"
+    If jsontype="null" {
+      Set ..maritalStatus=""
+    } Else {
+      If jsontype'="string" Goto %JSONImportError
+      Set data=%JSONObject.maritalStatus
+      If ('$s(data'[","&&(",C,P,D,V,U,A,M,S,"[(","_$select(data=$c(0):"",1:data)_",")):1,1:$$Error^%apiOBJ(7205,data,",C,P,D,V,U,A,M,S"))) Goto %JSONImportError
+      If data="" Set data=$c(0)
+      Set ..maritalStatus=data
+    }
+  }
+  Set proplist("professionalCategory")=""
+  Set field="professionalCategory" Set jsontype=$CASE(%JSONObject.%GetTypeCodeOf(field),1:"unassigned",2:"null",3:"boolean",4:"boolean",5:"string",6:"string",7:"string",8:"string",9:"number",10:"number",11:"number",12:"number",13:"number",14:"number",15:"number",16:"oref",17:"array",18:"object",31:"unassigned",:"UNKNOWN")
+  If jsontype'="unassigned" {
+    If (jsontype="string")&&(%JSONObject.%Get(field)="") Set jsontype="null"
+    If jsontype="null" {
+      Set ..professionalCategory=""
+    } Else {
+      If jsontype'="string" Goto %JSONImportError
+      Set data=%JSONObject.professionalCategory
+      If ('$s(($l(data)'>250):1,1:$$Error^%apiOBJ(7201,data,250))) Goto %JSONImportError
+      If data="" Set data=$c(0)
+      Set ..professionalCategory=data
+    }
+  }
+  Set proplist("DOD")=""
+  Set field="DOD" Set jsontype=$CASE(%JSONObject.%GetTypeCodeOf(field),1:"unassigned",2:"null",3:"boolean",4:"boolean",5:"string",6:"string",7:"string",8:"string",9:"number",10:"number",11:"number",12:"number",13:"number",14:"number",15:"number",16:"oref",17:"array",18:"object",31:"unassigned",:"UNKNOWN")
+  If jsontype'="unassigned" {
+    If (jsontype="string")&&(%JSONObject.%Get(field)="") Set jsontype="null"
+    If jsontype="null" {
+      Set ..DOD=""
+    } Else {
+      If jsontype'="string" Goto %JSONImportError
+      Set data=%JSONObject.DOD
+      Set data=$select(data="":"",1:$zdateh(data,3,,,,,-672045,,"")) Goto:data="" %JSONImportError If ('$s($zu(115,13)&&(data=$c(0)):1,$isvalidnum(data,0,-672045,2980013):1,'$isvalidnum(data):$$Error^%apiOBJ(7207,data),data<-672045:$$Error^%apiOBJ(7204,data,-672045),1:$$Error^%apiOBJ(7203,data,2980013))) Goto %JSONImportError
+      Set ..DOD=data
+    }
+  }
+  Set proplist("createdBy")=""
+  Set field="createdBy" Set jsontype=$CASE(%JSONObject.%GetTypeCodeOf(field),1:"unassigned",2:"null",3:"boolean",4:"boolean",5:"string",6:"string",7:"string",8:"string",9:"number",10:"number",11:"number",12:"number",13:"number",14:"number",15:"number",16:"oref",17:"array",18:"object",31:"unassigned",:"UNKNOWN")
+  If jsontype'="unassigned" {
+    If (jsontype="string")&&(%JSONObject.%Get(field)="") Set jsontype="null"
+    If jsontype="null" {
+      Set ..createdBy=""
+    } Else {
+      If jsontype="object" {
+        Set newobj=##class(data.users).%JSONNew(%JSONObject,$this)
+        Set saveJSON=%JSONObject
+        Set %JSONObject=%JSONObject.createdBy
+        Set sc=newobj.%JSONImportInternal()
+        Set %JSONObject=saveJSON
+        If ('sc) Goto %JSONImportExit
+        Set ..createdBy=newobj
+      } ElseIf jsontype="oref" {
+        Set ..createdBy=%JSONObject.createdBy
+      } Else { Goto %JSONImportError }
+    }
+  }
+  If $get(testInvalidField) {
+    Set invalid=0,iterator=%JSONObject.%GetIterator()
+    While iterator.%GetNext(.key,.value) { If $data(proplist(key))=0 Set invalid=1 Quit  }
+    If invalid Quit $$Error^%apiOBJ(9404,key,$select(%mappingName="":"class base",1:%mappingName))
+  }
+%JSONImportExit Quit sc
+%JSONImportError Quit $$Error^%apiOBJ(9406,field,$select(%mappingName="":"class base",1:%mappingName))
+%JSONImportRequired Quit $$Error^%apiOBJ(9405,field,$select(%mappingName="":"class base",1:%mappingName)) }
+%JSONNew(dynamicObject,containerOref="") methodimpl {
+  Quit ##class(data.patient).%New()
+}
+%KillExtentData(killstreams=0,reinitialize=0) methodimpl
+	Set $sequence(^data.patientD)=""
+	If killstreams Set $sequence(^data.patientS)="" Kill ^data.patientS
+	Kill ^data.patientD
+	try { if reinitialize { do ..%InitExtentData() }} catch {}
+	RETURN 1
+%LoadData(id) methodimpl {
+	New %s1
+	set $ZTrap="CatchError",locked=0,userze=$ze,$ze=""
+	If i%%Concurrency=4 {
+		Lock +(^data.patientD(id)#"E"):$zu(115,4)
+		if '$t do init s i%%Concurrency=0 s:$ze="" $ze=userze return $$Error^%apiOBJ(5803,$classname())
+	} ElseIf i%%Concurrency>1 {
+		Lock +(^data.patientD(id)#"SE"):$zu(115,4)
+		if '$t do init s i%%Concurrency=0 s:$ze="" $ze=userze return $$Error^%apiOBJ(5804,$classname())
+		set locked = 1
+	}
+	If $d(^data.patientD(id),%s1)#2 {
+		If i%%Concurrency=2 { Lock -(^data.patientD(id)#"SIE") }
+		S i%IPP=$lg(%s1,2),i%lastName=$lg(%s1,3),i%birthName=$lg(%s1,4),i%firstName=$lg(%s1,5),i%email=$lg(%s1,6),i%mobilePhone=$lg(%s1,7),i%phone=$lg(%s1,8),i%otherPhone=$lg(%s1,9)
+		Set iscpos=$l($li(%s1,1,9))+1,isctmp=$li($e(%s1,iscpos,*),1,9),i%sex=$lg(isctmp),i%DOB=$lg(isctmp,2),i%homeAddress=$lg(isctmp,3),i%nationality=$lg(isctmp,4),i%birthPlace=$lg(isctmp,5),i%SSN=$lg(isctmp,6),i%INS=$lg(isctmp,7),i%status=$lg(isctmp,8),i%createdAt=$lg(isctmp,9)
+		S isctmp=$e(%s1,iscpos+$l(isctmp),*),i%updatedAt=$lg(isctmp),i%isTemporary=$lg(isctmp,2),i%anonymat=$lg(isctmp,3),i%maritalStatus=$lg(isctmp,4),i%professionalCategory=$lg(isctmp,5),i%DOD=$lg(isctmp,6),i%createdBy=$lg(isctmp,7)
+		s:$ze="" $ze=userze
+		Quit 1
+	} Else {
+		If i%%Concurrency=2 { Lock -(^data.patientD(id)#"SIE") }
+		do init
+		set sc = $$Error^%apiOBJ(5809,$classname(),id) goto CatchError
+	}
+CatchError	set $ZTrap = "" if $ZE'="" { s sc = $$Error^%apiOBJ(5002,$ZE) }
+	If ($get(locked))&&(i%%Concurrency<3) { Lock -(^data.patientD(id)#"SIE") }
+	if '('sc) { set sc=$$Error^%apiOBJ(5809,$classname(),id) }
+	s:$ze="" $ze=userze
+	return sc
+init	Set i%DOB="",i%DOD="",i%INS="",i%IPP="",i%SSN="",i%anonymat="",i%birthName="",i%birthPlace="",i%createdAt="",i%createdBy="",i%email="",i%firstName="",i%homeAddress="",i%isTemporary="",i%lastName="",i%maritalStatus="",i%mobilePhone="",i%nationality="",i%otherPhone="",i%phone="",i%professionalCategory="",i%sex="",i%status="",i%updatedAt=""
+	quit }
+%LoadDataFromMemory(id,objstate,obj) methodimpl {
+	New %s1
+	If $d(objstate(id)) {
+		Set %s1=$g(objstate(id))
+		S i%IPP=$lg(%s1,2),i%lastName=$lg(%s1,3),i%birthName=$lg(%s1,4),i%firstName=$lg(%s1,5),i%email=$lg(%s1,6),i%mobilePhone=$lg(%s1,7),i%phone=$lg(%s1,8),i%otherPhone=$lg(%s1,9)
+		Set iscpos=$l($li(%s1,1,9))+1,isctmp=$li($e(%s1,iscpos,*),1,9),i%sex=$lg(isctmp),i%DOB=$lg(isctmp,2),i%homeAddress=$lg(isctmp,3),i%nationality=$lg(isctmp,4),i%birthPlace=$lg(isctmp,5),i%SSN=$lg(isctmp,6),i%INS=$lg(isctmp,7),i%status=$lg(isctmp,8),i%createdAt=$lg(isctmp,9)
+		S isctmp=$e(%s1,iscpos+$l(isctmp),*),i%updatedAt=$lg(isctmp),i%isTemporary=$lg(isctmp,2),i%anonymat=$lg(isctmp,3),i%maritalStatus=$lg(isctmp,4),i%professionalCategory=$lg(isctmp,5),i%DOD=$lg(isctmp,6),i%createdBy=$lg(isctmp,7)
+		Quit 1
+	} Else {
+		set i%DOB="",i%DOD="",i%INS="",i%IPP="",i%SSN="",i%anonymat="",i%birthName="",i%birthPlace="",i%createdAt="",i%createdBy="",i%email="",i%firstName="",i%homeAddress="",i%isTemporary="",i%lastName="",i%maritalStatus="",i%mobilePhone="",i%nationality="",i%otherPhone="",i%phone="",i%professionalCategory="",i%sex="",i%status="",i%updatedAt=""
+		Quit $$Error^%apiOBJ(5809,$classname(),id)
+	} }
+%LoadInit(oid="",concurrency="",reset=0) methodimpl {
+	Set:concurrency'="" i%%Concurrency=concurrency
+	If reset {
+		Kill i%birthPlace,i%createdBy,i%homeAddress
+	}
+	Set r%birthPlace="",r%createdBy="",r%homeAddress=""
+	If 'reset { Set gbl=..#DATALOCATIONGLOBAL If gbl="" { Set oref=$zobjoid("",$listget(oid)),sfn=$zu(40,0,41) } Else { Set oref=$zobjoid("",$listget(oid),@gbl,.sfn) } Set $zobjoid("",$listget(oid),,sfn)=$this,i%"%%OID"=oid }
+	Quit 1 }
+%LockExtent(shared=0) methodimpl {
+	If shared {
+		Lock +(^data.patientD#"S"):$zu(115,4) Quit:$t 1
+		Quit $$Error^%apiOBJ(5799,$classname())
+	}
+	Lock +(^data.patientD):$zu(115,4) Quit:$t 1
+	Quit $$Error^%apiOBJ(5798,$classname()) }
+%LockId(id,shared=0,timeout) methodimpl { s:'($d(timeout)#2) timeout=$zu(115,4)
+	If id="" { Quit $$Error^%apiOBJ(5812) }
+	Set sc=1
+	If 'shared {
+		Lock +(^data.patientD(id)#"E"):timeout Quit:$t 1
+		Quit $$Error^%apiOBJ(5803,id_":"_$classname())
+	}
+	Lock +(^data.patientD(id)#"SE"):timeout Quit:$t 1
+	Quit $$Error^%apiOBJ(5804,id_":"_$classname()) }
+%NormalizeObject() methodimpl {
+	If '$system.CLS.GetModified() Quit 1
+	If m%DOB Set:i%DOB'="" i%DOB=(..DOBNormalize(i%DOB))
+	If m%DOD Set:i%DOD'="" i%DOD=(..DODNormalize(i%DOD))
+	If m%INS Set:i%INS'="" i%INS=(..INSNormalize(i%INS))
+	If m%IPP Set:i%IPP'="" i%IPP=(..IPPNormalize(i%IPP))
+	If m%SSN Set:i%SSN'="" i%SSN=(..SSNNormalize(i%SSN))
+	If m%anonymat Set:i%anonymat'="" i%anonymat=(..anonymatNormalize(i%anonymat))
+	If m%birthName Set:i%birthName'="" i%birthName=(..birthNameNormalize(i%birthName))
+	If m%createdAt Set:i%createdAt'="" i%createdAt=(..createdAtNormalize(i%createdAt))
+	If m%email Set:i%email'="" i%email=(..emailNormalize(i%email))
+	If m%firstName Set:i%firstName'="" i%firstName=(..firstNameNormalize(i%firstName))
+	If m%isTemporary Set:i%isTemporary'="" i%isTemporary=(..isTemporaryNormalize(i%isTemporary))
+	If m%lastName Set:i%lastName'="" i%lastName=(..lastNameNormalize(i%lastName))
+	If m%maritalStatus Set:i%maritalStatus'="" i%maritalStatus=(..maritalStatusNormalize(i%maritalStatus))
+	If m%mobilePhone Set:i%mobilePhone'="" i%mobilePhone=(..mobilePhoneNormalize(i%mobilePhone))
+	If m%nationality Set:i%nationality'="" i%nationality=(..nationalityNormalize(i%nationality))
+	If m%otherPhone Set:i%otherPhone'="" i%otherPhone=(..otherPhoneNormalize(i%otherPhone))
+	If m%phone Set:i%phone'="" i%phone=(..phoneNormalize(i%phone))
+	If m%professionalCategory Set:i%professionalCategory'="" i%professionalCategory=(..professionalCategoryNormalize(i%professionalCategory))
+	If m%sex Set:i%sex'="" i%sex=(..sexNormalize(i%sex))
+	If m%status Set:i%status'="" i%status=(..statusNormalize(i%status))
+	If m%updatedAt Set:i%updatedAt'="" i%updatedAt=(..updatedAtNormalize(i%updatedAt))
+	Quit 1 }
+%ObjectModified() methodimpl {
+	If $system.CLS.GetModified() Quit 1
+	If r%birthPlace'="",..birthPlace.%ObjectModified() Quit 1
+	If r%homeAddress'="",..homeAddress.%ObjectModified() Quit 1
+	Quit 0 }
+%OnDetermineClass(oid,class) methodimpl {
+	Set id=$listget($get(oid))
+	RETURN:id="" $$Error^%apiOBJ(5812)
+	set idclass=$lg($get(^data.patientD(id)),1)
+	if idclass="" { set class="data.patient" RETURN 1 }
+	set class=$piece(idclass,"~",*-1)
+	set:class'["." class="User."_class
+	RETURN 1 }
+%PhysicalAddress(id,paddr) methodimpl
+	if $Get(id)="" { RETURN $$Error^%apiOBJ(5813,$classname()) }
+	if (id="") { RETURN $$Error^%apiOBJ(5832,$classname(),id) }
+	set paddr(1)=$lb($Name(^data.patientD(id)),$classname(),"IDKEY","listnode",id)
+	set paddr=1
+	RETURN 1
+%PurgeIndices(idxlist="",lockExtent=0,pIgnoreIndexList="",pJournalFlag="",pDeleteMappings=0) methodimpl {
+	Set locked=0,sc=1,originalJournalingMode=('($view(0,-1,4)\1024#2)),journalingChanged=0
+	Try {
+		if ($listlength(idxlist)=1)&&($listget(idxlist,1)="") { return 1 }
+		Set tPtr=0
+		While $listnext(idxlist,tPtr,tIndex) {
+			continue:tIndex=""
+			If '($d(^oddCOM($classname(),"i",tIndex))) {
+				Set sc=$select(+sc:$$Error^%apiOBJ(5066,$classname()_"::"_tIndex),1:$$AppendStatus^%occSystem(sc,$$Error^%apiOBJ(5066,$classname()_"::"_tIndex)))
+			}
+		}
+		If ('sc) { Return sc }
+		If lockExtent {
+			Set sc=..%LockExtent(0)
+			If ('sc) { Return sc }
+			Set locked=1
+		}
+		If pJournalFlag'="" {
+			Try {
+				If pJournalFlag=0,originalJournalingMode Do DISABLE^%SYS.NOJRN() set journalingChanged = 1
+				If pJournalFlag=1,'originalJournalingMode Do ENABLE^%SYS.NOJRN() set journalingChanged = 1
+			} Catch tException {
+				Set sc=$$Error^%apiOBJ(1151)
+			}
+			QUIT:('sc)
+		}
+		If $system.CLS.IsMthd("%OnBeforePurgeIndices") {
+			Set sc=..%OnBeforePurgeIndices(.idxlist)
+			QUIT:(('sc))||(($listlength(idxlist)=1)&&($listget(idxlist,1)=""))
+		}
+		if ((idxlist="")||($listfind(idxlist,"IPPIdx"))),'$listfind(pIgnoreIndexList,"IPPIdx") {
+			kill ^data.patientI("IPPIdx")
+		}
+		Set sc=1
+		If $system.CLS.IsMthd("%OnAfterPurgeIndices") { Set sc=..%OnAfterPurgeIndices(.idxlist) }
+	} Catch tException {
+		Set sc=tException.AsStatus(),$ZE=""
+	}
+	If locked { Do ..%UnlockExtent(0) }
+	If journalingChanged {
+		If originalJournalingMode {
+			Do ENABLE^%SYS.NOJRN()
+		} Else {
+			Do DISABLE^%SYS.NOJRN()
+		}
+	}
+	Quit sc }
+%SQLAcquireLock(%rowid,s=0,unlockref=0) methodimpl
+	new %d,gotlock
+	set %d(1)=%rowid set s=$e("E",'unlockref)_$e("S",s)
+	lock +^data.patientD(%d(1))#s:$zu(115,4) set gotlock=$t
+	if gotlock,'unlockref { set:$case($SYSTEM.Lock.ReturnCode(),2:1,4:1,:0)&&($tlevel) %0CacheLock("data.patient","E")=1 }
+	set:gotlock&&unlockref unlockref=unlockref+1,unlockref(unlockref)=$lb($name(^data.patientD(%d(1))),"data.patient",s_"D")
+	QUIT gotlock
+%SQLAcquireTableLock(s=0,SQLCODE,to="") methodimpl
+	set s=$e("S",s) set:to="" to=$zu(115,4) lock +^data.patientD#s:to QUIT:$t 1 set SQLCODE=-110 if s="S" { set %msg=$$FormatMessage^%occMessages(,"%SQL.Filer","SQLFiler35",,"data"_"."_"patient") } else { set %msg=$$FormatMessage^%occMessages(,"%SQL.Filer","SQLFiler36",,"data"_"."_"patient") } QUIT 0
+	Return
+%SQLAfterTriggers() methodimpl
+	new %ok,pChanged,pNew,pOld set %ok=1 //  'AFTER' trigger(s)
+	if %oper="INSERT" {
+		set pNew(1)=%d(1)
+	}
+	if %oper="UPDATE" {
+		set pNew(1)=$g(%d(1))
+	}
+	if %oper="DELETE" {
+		set pNew(1)=%d(1)
+	}
+	if ("DELETE"[%oper) { do ..CubeDeleteExecute(%oper,.pNew,.pOld,.pChanged,.%ok,.%msg) if '%ok { set sqlcode=-13_$s(%oper="INSERT":1,%oper="UPDATE":3,1:5) quit  }}	// Call Trigger CubeDelete
+	if ("INSERT"[%oper) { do ..CubeInsertExecute(%oper,.pNew,.pOld,.pChanged,.%ok,.%msg) if '%ok { set sqlcode=-13_$s(%oper="INSERT":1,%oper="UPDATE":3,1:5) quit  }}	// Call Trigger CubeInsert
+	if ("UPDATE"[%oper) { do ..CubeUpdateExecute(%oper,.pNew,.pOld,.pChanged,.%ok,.%msg) if '%ok { set sqlcode=-13_$s(%oper="INSERT":1,%oper="UPDATE":3,1:5) quit  }}	// Call Trigger CubeUpdate
+	RETURN
+%SQLBuildIndices(pIndices="",pLockFlag=0,pStartID="",pEndID="",pIgnoreIndexList="",pKeepSelectability=0) methodimpl
+	RETURN ..%BuildIndices(pIndices,,pLockFlag,,pStartID,pEndID,pIgnoreIndexList,pKeepSelectability)
+%SQLBuildPurgeIndexForRow(pIndices="",pActions="BP",pLockRow=1,%d,%e,pIgnoreIndexList="") methodimpl
+	// Purge and build index nodes for a single row using given values, return Status Code
+	new sn,tSC,tLock set tSC=1,pActions=$zcvt(pActions,"U")
+	try {
+		if $g(%d(1))="" { set tSC=$select(+tSC:$$Error^%apiOBJ(5521,-108,"RowID value must be specified in %d(1) when calling %SQLBuildPurgeIndexForRow for table 'data.patient'"),1:$$AppendStatus^%occSystem(tSC,$$Error^%apiOBJ(5521,-108,"RowID value must be specified in %d(1) when calling %SQLBuildPurgeIndexForRow for table 'data.patient'"))) RETURN tSC }
+		if pLockRow { if '..%SQLAcquireLock(%d(1)) { set tSC=$select(+tSC:$$Error^%apiOBJ(5521,-114,"Unable to lock row in table 'data.patient' with %ID = '"_%d(1)_"'"),1:$$AppendStatus^%occSystem(tSC,$$Error^%apiOBJ(5521,-114,"Unable to lock row in table 'data.patient' with %ID = '"_%d(1)_"'"))) RETURN tSC  } else { set tLock=1 }}
+		if ((pIndices="")||($lf(pIndices,"IPPIdx"))),'$listfind(pIgnoreIndexList,"IPPIdx") {
+			if pActions["P" {
+				set sn(1)=$zu(28,%e(5),7) set sn(2)=%d(1) k ^data.patientI("IPPIdx",sn(1),sn(2))
+			}
+			if pActions["B" {
+				set sn(1)=$zu(28,%d(5),7) set sn(2)=%d(1) set ^data.patientI("IPPIdx",sn(1),sn(2))=%d(26)
+			}
+		}
+		if pLockRow { do ..%SQLReleaseLock(%d(1),0,0) set tLock=0 }
+	}
+	catch {
+		if $g(tLock) { do ..%SQLReleaseLock(%d(1),0,0) }
+		set tSC=$select(+tSC:$$Error^%apiOBJ(5594,$ze),1:$$AppendStatus^%occSystem(tSC,$$Error^%apiOBJ(5594,$ze)))
+	}
+	QUIT tSC
+%SQLCheckUniqueIndices(pIndices,pOK) methodimpl
+	new d,g,n,o set d=0
+	set pOK=1 QUIT
+%SQLCopyIcolIntoName() methodimpl
+	if %oper="DELETE" {
+		set:$d(%d(1)) %f("ID")=%d(1)
+		QUIT
+	}
+	set:$d(%d(1)) %f("ID")=%d(1) set:$a(%e,2)&&$d(%d(2)) %f("DOB")=%d(2) set:$a(%e,3)&&$d(%d(3)) %f("DOD")=%d(3) set:$a(%e,4)&&$d(%d(4)) %f("INS")=%d(4) set:$a(%e,5)&&$d(%d(5)) %f("IPP")=%d(5) set:$a(%e,6)&&$d(%d(6)) %f("SSN")=%d(6) set:$a(%e,7)&&$d(%d(7)) %f("anonymat")=%d(7) set:$a(%e,8)&&$d(%d(8)) %f("birthName")=%d(8) set:$a(%e,9)&&$d(%d(9)) %f("birthPlace")=%d(9) set:$a(%e,10)&&$d(%d(10)) %f("createdAt")=%d(10) set:$a(%e,11)&&$d(%d(11)) %f("createdBy")=%d(11) set:$a(%e,12)&&$d(%d(12)) %f("email")=%d(12) set:$a(%e,13)&&$d(%d(13)) %f("firstName")=%d(13) set:$a(%e,14)&&$d(%d(14)) %f("homeAddress")=%d(14) set:$a(%e,15)&&$d(%d(15)) %f("isTemporary")=%d(15) set:$a(%e,16)&&$d(%d(16)) %f("lastName")=%d(16) set:$a(%e,17)&&$d(%d(17)) %f("maritalStatus")=%d(17) set:$a(%e,18)&&$d(%d(18)) %f("mobilePhone")=%d(18) set:$a(%e,19)&&$d(%d(19)) %f("nationality")=%d(19) set:$a(%e,20)&&$d(%d(20)) %f("otherPhone")=%d(20) set:$a(%e,21)&&$d(%d(21)) %f("phone")=%d(21) set:$a(%e,22)&&$d(%d(22)) %f("professionalCategory")=%d(22) set:$a(%e,23)&&$d(%d(23)) %f("sex")=%d(23) set:$a(%e,24)&&$d(%d(24)) %f("status")=%d(24) set:$a(%e,25)&&$d(%d(25)) %f("updatedAt")=%d(25) set:$a(%e,26)&&$d(%d(26)) %f("x__classname")=%d(26) set:$a(%e,27)&&$d(%d(27)) %f("birthPlace_City")=%d(27) set:$a(%e,28)&&$d(%d(28)) %f("birthPlace_Country")=%d(28) set:$a(%e,29)&&$d(%d(29)) %f("birthPlace_GeographicComplement")=%d(29) set:$a(%e,30)&&$d(%d(30)) %f("birthPlace_LocalityPOBox")=%d(30) set:$a(%e,31)&&$d(%d(31)) %f("birthPlace_Name")=%d(31) set:$a(%e,32)&&$d(%d(32)) %f("birthPlace_PostalCode")=%d(32) set:$a(%e,33)&&$d(%d(33)) %f("birthPlace_RecipientComplement")=%d(33) set:$a(%e,34)&&$d(%d(34)) %f("birthPlace_Street")=%d(34) set:$a(%e,35)&&$d(%d(35)) %f("homeAddress_City")=%d(35) set:$a(%e,36)&&$d(%d(36)) %f("homeAddress_Country")=%d(36) set:$a(%e,37)&&$d(%d(37)) %f("homeAddress_GeographicComplement")=%d(37) set:$a(%e,38)&&$d(%d(38)) %f("homeAddress_LocalityPOBox")=%d(38) set:$a(%e,39)&&$d(%d(39)) %f("homeAddress_Name")=%d(39) set:$a(%e,40)&&$d(%d(40)) %f("homeAddress_PostalCode")=%d(40) set:$a(%e,41)&&$d(%d(41)) %f("homeAddress_RecipientComplement")=%d(41) set:$a(%e,42)&&$d(%d(42)) %f("homeAddress_Street")=%d(42)
+	QUIT
+%SQLDefineiDjVars(%d,subs,master) methodimpl
+	QUIT
+%SQLDelete(%rowid,%check,%tstart=1,%mv=0,%polymorphic=0,%bufferedColumns=0) methodimpl
+	// SQL DELETE method for table data.patient
+	new bva,ce,%d,dc,%e,%ele,%itm,%key,%l,%nc,omcall,%oper,%pos,%s,sn,sqlcode,subs set %oper="DELETE",sqlcode=0,%ROWID=%rowid,%d(1)=%rowid,%e(1)=%rowid,%l=$c(0)
+	if '$d(%0CacheSQLRA) { new %0CacheSQLRA set omcall=1 }
+	if '$a(%check,2) {
+		new %ls lock +^data.patientD(%d(1))#"E":$zu(115,4) set %ls=$s('$t:0,1:$case($SYSTEM.Lock.ReturnCode(),0:1,4:2,2:2,1:3,:""))
+		set:%ls=2 $e(%check,2)=$c(1) set:%ls=2&&($tlevel) %0CacheLock("data.patient","E")=1 set:$case(%ls,1:1,2:1,:0) $e(%l)=$c(1)
+		if '%ls||(%ls=3) { set SQLCODE=-110,%msg=$$FormatMessage^%occMessages(,"%SQL.Filer",$s('%ls:"SQLFiler40",1:"SQLFiler55"),,%oper,"data"_"."_"patient",$g(%d(1))) RETURN  }
+	}
+	if %tstart { TSTART:($zu(115,1)=1)||('$TLEVEL&&($zu(115,1)=2))  }
+	set $zt="ERRORDelete"
+	do ..%SQLGetOld(%rowid,.%d,.%e,.sqlcode) if sqlcode { set SQLCODE=-106,%msg=$$FormatMessage^%occMessages(,"%SQL.Filer","SQLFiler58",,"data"_"."_"patient",%rowid) do ..%SQLEExit() QUIT  }
+	if %e(26)'="" { set sn=$p(%e(26),$e(%e(26)),$l(%e(26),$e(%e(26)))-1) if "data.patient"'=sn { new %f do ..%SQLCopyIcolIntoName() do $classmethod(sn,"%SQLDelete",%rowid,%check,%tstart,%mv,1) QUIT  }}
+	if '$a(%check),'$zu(115,7) do  if sqlcode set SQLCODE=sqlcode do ..%SQLEExit() QUIT  
+	. new %fk,%k,%p,%st,%t,%z set %k="",%p("%1")="%d(1),",%p("IDKEY")="%d(1),"
+	. for  quit:sqlcode<0  set %k=$o(^rINDEXEXT("F","data.patient",%k)) quit:%k=""  set %t="" for  set %t=$o(^rINDEXEXT("F","data.patient",%k,"f",%t)) quit:%t=""  set %st=(%t="data.patient") set %fk="" for  set %fk=$o(^rINDEXEXT("F","data.patient",%k,"f",%t,%fk)) quit:%fk=""  x "set %z=$classmethod(%t,%fk_""SQLFKeyRefAction"",%st,%k,$a(%check,2),"_%p(%k)_")" if %z set sqlcode=-124 quit  
+	set ce="" for  { set ce=$order(^oddSQL("data","patient","DC",ce)) quit:ce=""   do $classmethod(ce,"%SQLDeleteChildren",%d(1),%check,.sqlcode) quit:sqlcode<0  } if sqlcode<0 { set SQLCODE=sqlcode do ..%SQLEExit() QUIT } // Delete any children
+	if '$a(%check,3) {
+		set sn(1)=$zu(28,%e(5),7) set sn(2)=%d(1) k ^data.patientI("IPPIdx",sn(1),sn(2))
+	}
+	kill ^data.patientD(%d(1))
+	if '$a(%check,4) { do ..%SQLAfterTriggers() if sqlcode { set SQLCODE=sqlcode do ..%SQLEExit() QUIT }}
+	do ..%SQLUnlock() TCOMMIT:%tstart&&($zu(115,1)=1)
+	set SQLCODE=0 kill:$g(omcall) %0CacheSQLRA
+	QUIT
+ERRORDelete	set $zt="",SQLCODE=-415,%msg=$s($g(%msg)'="":%msg_" -- ",1:"")_$$FormatMessage^%occMessages(,"%SQL.Filer","SQLFiler51",,%oper,"data"_"."_"patient",$ze) if $ze["<FRAMESTACK>" { set %msg=$$FormatMessage^%occMessages(,"%SQL.Filer","SQLFiler52",,$ze,%oper,"data"_"."_"patient") do ##Class(%SYS.System).WriteToConsoleLog(%msg) if ($zu(67,10,$j)=1)||($zu(67,10,$j)=3) { write !,%msg h 3 } HALT  } do ..%SQLEExit() QUIT
+	Return
+%SQLDeleteTempStreams() methodimpl
+	// Delete all temporary streams
+	QUIT
+%SQLEExit() methodimpl
+	do ..%SQLUnlock() 
+	if %tstart,$zu(115,1)=1,$TLEVEL { set %tstart=0 TROLLBACK 1 } kill:$g(omcall) %0CacheSQLRA QUIT  
+	Return
+%SQLExists(pLockOnly=0,pLockMode=1,pUnlockRef,%pVal...) methodimpl
+	// SQL Foreign Key validation entry point for Key %1.  Called by FKeys that reference this Key to see if the row is defined
+	if pLockOnly>=0 { new id set id=%pVal(1) }
+	if pLockOnly>=0 { if '..%SQLGetLock(id,pLockMode,.pUnlockRef) { set sqlcode=-114,%msg=$$FormatMessage^%occMessages(,"%SQL.Filer","SQLFiler39",,"data"_"."_"patient"_":"_"%1") RETURN 0 } }
+	if pLockOnly<1 {
+		new exists set exists=$d(^data.patientD(%pVal(1))) RETURN:pLockOnly=-1 exists
+		do:'$g(pUnlockRef) ..%SQLReleaseLock(id,pLockMode) RETURN exists
+	}
+	else { do:'$g(pUnlockRef) ..%SQLReleaseLock(id,pLockMode) RETURN 1 }
+	Return
+%SQLGetLock(pRowId,pShared=0,pUnlockRef) methodimpl
+	QUIT ..%SQLAcquireLock(pRowId,pShared,.pUnlockRef)
+%SQLGetOld(%rowid,%d,%e,sqlcode) methodimpl
+	new s set %d(1)=%rowid,s="" if '$d(^data.patientD(%d(1)),s) { set sqlcode=100 RETURN  }
+	 S %e(26)=$lg(s),%e(5)=$lg(s,2),%e(14)=$lg(s,12),%e(9)=$lg(s,14)
+	set %e(39)=$lg($lg(s,12)) set %e(41)=$lg($lg(s,12),2) set %e(37)=$lg($lg(s,12),3) set %e(42)=$lg($lg(s,12),4) set %e(38)=$lg($lg(s,12),5) set %e(40)=$lg($lg(s,12),6) set %e(35)=$lg($lg(s,12),7) set %e(36)=$lg($lg(s,12),8) set %e(31)=$lg($lg(s,14)) set %e(33)=$lg($lg(s,14),2) set %e(29)=$lg($lg(s,14),3) set %e(34)=$lg($lg(s,14),4) set %e(30)=$lg($lg(s,14),5) set %e(32)=$lg($lg(s,14),6) set %e(27)=$lg($lg(s,14),7) set %e(28)=$lg($lg(s,14),8)
+	RETURN
+%SQLGetOldAll() methodimpl
+	new s set %d(1)=%rowid,s="" if '$d(^data.patientD(%d(1)),s) { set sqlcode=100 RETURN  }
+	new chunk,epos
+	 S %e(26)=$lg(s),%e(5)=$lg(s,2),%e(16)=$lg(s,3),%e(8)=$lg(s,4),%e(13)=$lg(s,5),%e(12)=$lg(s,6),%e(18)=$lg(s,7),%e(21)=$lg(s,8),%e(20)=$lg(s,9)
+	 Set epos=$l($li(s,1,9))+1,chunk=$li($e(s,epos,*),1,9),%e(23)=$lg(chunk),%e(2)=$lg(chunk,2),%e(14)=$lg(chunk,3),%e(19)=$lg(chunk,4),%e(9)=$lg(chunk,5),%e(6)=$lg(chunk,6),%e(4)=$lg(chunk,7),%e(24)=$lg(chunk,8),%e(10)=$lg(chunk,9)
+	 S chunk=$e(s,epos+$l(chunk),*),%e(25)=$lg(chunk),%e(15)=$lg(chunk,2),%e(7)=$lg(chunk,3),%e(17)=$lg(chunk,4),%e(22)=$lg(chunk,5),%e(3)=$lg(chunk,6),%e(11)=$lg(chunk,7)
+	set %e(39)=$lg($lg(s,12)) set %e(41)=$lg($lg(s,12),2) set %e(37)=$lg($lg(s,12),3) set %e(42)=$lg($lg(s,12),4) set %e(38)=$lg($lg(s,12),5) set %e(40)=$lg($lg(s,12),6) set %e(35)=$lg($lg(s,12),7) set %e(36)=$lg($lg(s,12),8) set %e(31)=$lg($lg(s,14)) set %e(33)=$lg($lg(s,14),2) set %e(29)=$lg($lg(s,14),3) set %e(34)=$lg($lg(s,14),4) set %e(30)=$lg($lg(s,14),5) set %e(32)=$lg($lg(s,14),6) set %e(27)=$lg($lg(s,14),7) set %e(28)=$lg($lg(s,14),8)
+	RETURN
+%SQLGetOldIndex(%rowid,%e,pF=0,sqlcode,%buffervector=0,fld="") methodimpl
+	try {
+		new tClass,tF,tOid,tSC
+		set tOid=..%ComposeOid(%rowid)
+		if ''..%OnDetermineClass(tOid,.tClass),tClass'=$classname() {
+			set tF=1 do $classmethod(tClass,"%SQLGetOldIndex",%rowid,,.tF,.sqlcode)
+			set:$d(tF("IPP")) %d(5)=tF("IPP") set:$d(tF("x__classname")) %d(26)=tF("x__classname") 
+			RETURN
+		}
+	}
+	catch { }
+	new s set %d(1)=%rowid,s="" if '$d(^data.patientD(%d(1)),s) { set sqlcode=100 RETURN  }
+	 S %e(26)=$lg(s),%e(5)=$lg(s,2)
+	if pF { set:$d(%d(5)) pF("IPP")=%d(5) set:$d(%d(26)) pF("x__classname")=%d(26)  }
+	set sqlcode=0
+	RETURN
+%SQLInsert(%d,%check,%inssel,%vco,%tstart=1,%mv=0,%bufferedColumns=0) methodimpl
+	// SQL INSERT method for table data.patient
+	new bva,%ele,%itm,%key,%f,%l,%n,%nc,%oper,%pos,%s,sqlcode,sn,subs,icol set %oper="INSERT",sqlcode=0,%l=$c(0,0,0)
+	if $a(%check,7) { new %diu merge %diu=%d }
+	if $d(%d(1)),'$zu(115,11) { if %d(1)'="" { set SQLCODE=-111,%msg=$$FormatMessage^%occMessages(,"%SQL.Filer","SQLFiler6",,"ID","data"_"."_"patient") RETURN ""  } kill %d(1) } 
+	if '$a(%check),'..%SQLValidateFields(.sqlcode) { set SQLCODE=sqlcode RETURN "" }
+	do:'$a(%check,8) ..%SQLNormalizeFields()
+	if %tstart { TSTART:($zu(115,1)=1)||('$TLEVEL&&($zu(115,1)=2))  } set $zt="ERRORInsert"
+	set:'$d(%d(10)) %d(10)=$zdt($horolog, 3) set:'$d(%d(15)) %d(15)="0"
+	do ..%SQLInsertComputes()
+	if '$a(%check) {
+		do {
+			if $g(%vco)'="" { d @%vco quit:sqlcode<0  }
+			do:$g(%d(5))="" ..%SQLnBuild():'$d(%n),..%SQLMissing($lg(%n,6)) 
+			quit:sqlcode<0		// A required field was missing
+		} while 0
+		if sqlcode<0 { set SQLCODE=sqlcode do ..%SQLEExit() RETURN "" }		// A constraint failed
+	}
+	if '$d(%d(1)) { set %d(1)=$i(^data.patientD) } elseif %d(1)>$g(^data.patientD) { if $i(^data.patientD,$zabs(%d(1)-$g(^data.patientD))) {}} elseif $d(^data.patientD(%d(1))) { set SQLCODE=-119,%msg=$$FormatMessage^%occMessages(,"%SQL.Filer","SQLFiler33",,"ID",%d(1),"data"_"."_"patient"_"."_"ID") do ..%SQLEExit() RETURN "" }
+	for icol=26,5,27,9,28,29,30,31,32,33,34,35,14,36,37,38,39,40,41,42 { set:'($d(%d(icol))#2) %d(icol)="" }
+	if '$a(%check,2) {
+		new %ls lock +^data.patientD(%d(1))#"E":$zu(115,4) set %ls=$s('$t:0,1:$case($SYSTEM.Lock.ReturnCode(),0:1,4:2,2:2,1:3,:""))
+		set:%ls=2 $e(%check,2)=$c(1) set:%ls=2&&($tlevel) %0CacheLock("data.patient","E")=1 set:$case(%ls,1:1,2:1,:0) $e(%l)=$c(1)
+		if '%ls||(%ls=3) { set SQLCODE=-110,%msg=$$FormatMessage^%occMessages(,"%SQL.Filer",$s('%ls:"SQLFiler40",1:"SQLFiler55"),,%oper,"data"_"."_"patient",$g(%d(1))) do ..%SQLEExit() RETURN ""  }
+	}
+	if $g(%d(9))="" { if ($g(%d(31))'="")||($g(%d(33))'="")||($g(%d(29))'="")||($g(%d(34))'="")||($g(%d(30))'="")||($g(%d(32))'="")||($g(%d(27))'="")||($g(%d(28))'="") { set %d(9)=$lb($g(%d(31)),$g(%d(33)),$g(%d(29)),$g(%d(34)),$g(%d(30)),$g(%d(32)),$g(%d(27)),$g(%d(28))) } else { set %d(9)="" }}		// Define serial field 'birthPlace'
+	if $g(%d(14))="" { if ($g(%d(39))'="")||($g(%d(41))'="")||($g(%d(37))'="")||($g(%d(42))'="")||($g(%d(38))'="")||($g(%d(40))'="")||($g(%d(35))'="")||($g(%d(36))'="") { set %d(14)=$lb($g(%d(39)),$g(%d(41)),$g(%d(37)),$g(%d(42)),$g(%d(38)),$g(%d(40)),$g(%d(35)),$g(%d(36))) } else { set %d(14)="" }}		// Define serial field 'homeAddress'
+	set ^data.patientD(%d(1))=$lb(%d(26),%d(5),%d(16),%d(8),%d(13),%d(12),%d(18),%d(21),%d(20),%d(23),%d(2),%d(14),%d(19),%d(9),%d(6),%d(4),%d(24),%d(10),%d(25),%d(15),%d(7),%d(17),%d(22),%d(3),%d(11))
+	if '$a(%check,3) {
+		set sn(1)=$zu(28,%d(5),7) set sn(2)=%d(1) set ^data.patientI("IPPIdx",sn(1),sn(2))=%d(26)
+	}
+	if '$a(%check,4) { do ..%SQLAfterTriggers() if sqlcode { set SQLCODE=sqlcode do ..%SQLEExit() RETURN ""}}
+	lock:$a(%l) -^data.patientD(%d(1))#"E"
+	TCOMMIT:%tstart&&($zu(115,1)=1)
+	set SQLCODE=0
+	QUIT %d(1) 			// %SQLInsert
+ERRORInsert	set $zt="",SQLCODE=-415,%msg=$s($g(%msg)'="":%msg_" -- ",1:"")_$$FormatMessage^%occMessages(,"%SQL.Filer","SQLFiler51",,%oper,"data"_"."_"patient",$ze)
+	if $ze["<FRAMESTACK>" { set %msg=$$FormatMessage^%occMessages(,"%SQL.Filer","SQLFiler52",,$ze,%oper,"data"_"."_"patient") do ##Class(%SYS.System).WriteToConsoleLog(%msg) if ($zu(67,10,$j)=1)||($zu(67,10,$j)=3) { write !,%msg h 3 } HALT  }
+	do ..%SQLEExit()
+	RETURN ""
+%SQLInsertComputes(view=0) methodimpl
+	if 'view {
+	do SQLComputeIns27
+	do SQLComputeIns28
+	do SQLComputeIns29
+	do SQLComputeIns30
+	do SQLComputeIns31
+	do SQLComputeIns32
+	do SQLComputeIns33
+	do SQLComputeIns34
+	do SQLComputeIns35
+	do SQLComputeIns36
+	do SQLComputeIns37
+	do SQLComputeIns38
+	do SQLComputeIns39
+	do SQLComputeIns40
+	do SQLComputeIns41
+	do SQLComputeIns42
+	}
+	QUIT
+SQLComputeIns27		// Compute code for field birthPlace_City
+ set:(%oper="INSERT"&&($g(%d(9))'=""))||(%oper="UPDATE") %d(27)=$lg($g(%d(9)),7) quit
+SQLComputeIns28		// Compute code for field birthPlace_Country
+ set:(%oper="INSERT"&&($g(%d(9))'=""))||(%oper="UPDATE") %d(28)=$lg($g(%d(9)),8) quit
+SQLComputeIns29		// Compute code for field birthPlace_GeographicComplement
+ set:(%oper="INSERT"&&($g(%d(9))'=""))||(%oper="UPDATE") %d(29)=$lg($g(%d(9)),3) quit
+SQLComputeIns30		// Compute code for field birthPlace_LocalityPOBox
+ set:(%oper="INSERT"&&($g(%d(9))'=""))||(%oper="UPDATE") %d(30)=$lg($g(%d(9)),5) quit
+SQLComputeIns31		// Compute code for field birthPlace_Name
+ set:(%oper="INSERT"&&($g(%d(9))'=""))||(%oper="UPDATE") %d(31)=$lg($g(%d(9)),1) quit
+SQLComputeIns32		// Compute code for field birthPlace_PostalCode
+ set:(%oper="INSERT"&&($g(%d(9))'=""))||(%oper="UPDATE") %d(32)=$lg($g(%d(9)),6) quit
+SQLComputeIns33		// Compute code for field birthPlace_RecipientComplement
+ set:(%oper="INSERT"&&($g(%d(9))'=""))||(%oper="UPDATE") %d(33)=$lg($g(%d(9)),2) quit
+SQLComputeIns34		// Compute code for field birthPlace_Street
+ set:(%oper="INSERT"&&($g(%d(9))'=""))||(%oper="UPDATE") %d(34)=$lg($g(%d(9)),4) quit
+SQLComputeIns35		// Compute code for field homeAddress_City
+ set:(%oper="INSERT"&&($g(%d(14))'=""))||(%oper="UPDATE") %d(35)=$lg($g(%d(14)),7) quit
+SQLComputeIns36		// Compute code for field homeAddress_Country
+ set:(%oper="INSERT"&&($g(%d(14))'=""))||(%oper="UPDATE") %d(36)=$lg($g(%d(14)),8) quit
+SQLComputeIns37		// Compute code for field homeAddress_GeographicComplement
+ set:(%oper="INSERT"&&($g(%d(14))'=""))||(%oper="UPDATE") %d(37)=$lg($g(%d(14)),3) quit
+SQLComputeIns38		// Compute code for field homeAddress_LocalityPOBox
+ set:(%oper="INSERT"&&($g(%d(14))'=""))||(%oper="UPDATE") %d(38)=$lg($g(%d(14)),5) quit
+SQLComputeIns39		// Compute code for field homeAddress_Name
+ set:(%oper="INSERT"&&($g(%d(14))'=""))||(%oper="UPDATE") %d(39)=$lg($g(%d(14)),1) quit
+SQLComputeIns40		// Compute code for field homeAddress_PostalCode
+ set:(%oper="INSERT"&&($g(%d(14))'=""))||(%oper="UPDATE") %d(40)=$lg($g(%d(14)),6) quit
+SQLComputeIns41		// Compute code for field homeAddress_RecipientComplement
+ set:(%oper="INSERT"&&($g(%d(14))'=""))||(%oper="UPDATE") %d(41)=$lg($g(%d(14)),2) quit
+SQLComputeIns42		// Compute code for field homeAddress_Street
+ set:(%oper="INSERT"&&($g(%d(14))'=""))||(%oper="UPDATE") %d(42)=$lg($g(%d(14)),4) quit
+%SQLInvalid(pIcol,pVal) methodimpl {
+	set:$l($g(pVal))>40 pVal=$e(pVal,1,40)_"..." do:'$d(%n) ..%SQLnBuild() set %msg=$s($g(%msg)'="":%msg_$c(13,10),1:"")_$$FormatMessage^%occMessages(,"%SQL.Filer","SQLFiler37",,"data"_"."_"patient"_"."_$lg(%n,pIcol),$s($g(pVal)'="":$s(pVal="":"<NULL>",pVal=$c(0):"<EMPTY STRING>",1:"'"_pVal_"'"),1:"")),sqlcode=$s(%oper="INSERT":-104,1:-105)
+	QUIT sqlcode }
+%SQLMissing(fname) methodimpl
+	set sqlcode=-108,%msg=$$FormatMessage^%occMessages(,"%SQL.Filer","SQLFiler47",,fname,"data"_"."_"patient") quit
+%SQLNormalizeFields() methodimpl
+	set:$g(%d(10))'="" %d(10)=$$NormalizeField10(%d(10))
+	set:$g(%d(11))'="" %d(11)=$$NormalizeField11(%d(11))
+	set:$g(%d(25))'="" %d(25)=$$NormalizeField25(%d(25))
+	new %f for %f=2,3 { set:$g(%d(%f))'="" %d(%f)=$s($zu(115,13)&&(%d(%f)=$c(0)):"",1:%d(%f)\1) }
+	set:$g(%d(15))'="" %d(15)=$s(%d(15)="":"",1:%d(15)\1)
+	set:$g(%d(23))'="" %d(23)=$select(%d(23)=$c(0)&&$zu(115,13):"",1:%d(23)\1)
+	QUIT
+NormalizeField10(%val) {	Quit $s(%val="":"",$zu(115,13)&&(%val=$c(0)):"",%val=(%val\1):$zdate(%val,3,,,,,-672045,,"error")_" 00:00:00",%val?1.2N1":"2N1":"2N.1(1"."1.N):$zdate($h,3)_" "_$s(+$p(%val,".",2)=0:%val,1:$p(%val,".")_+("."_$e($p(%val,".",2),1,9))),$l(%val)=10:%val_" 00:00:00",$zdatetimeh(%val,3,,,,,,-672045,,"")="":"error",1:$zdatetime($zdatetimeh($p(%val,"."),3,,,,,,-672045,,""),3,,,,,,,-672045)_$s(+$p(%val,".",2)=0:"",1:+("."_$e($p(%val,".",2),1,9))))
+}
+NormalizeField11(%val) {
+	Quit $select(%val=$c(0)&&$zu(115,13):"",1:$decimal(%val)\1)
+}
+NormalizeField25(%val) {	Quit $s(%val="":"",$zu(115,13)&&(%val=$c(0)):"",%val=(%val\1):$zdate(%val,3,,,,,-672045,,"error")_" 00:00:00",%val?1.2N1":"2N1":"2N.1(1"."1.N):$zdate($h,3)_" "_$s(+$p(%val,".",2)=0:%val,1:$p(%val,".")_+("."_$e($p(%val,".",2),1,9))),$l(%val)=10:%val_" 00:00:00",$zdatetimeh(%val,3,,,,,,-672045,,"")="":"error",1:$zdatetime($zdatetimeh($p(%val,"."),3,,,,,,-672045,,""),3,,,,,,,-672045)_$s(+$p(%val,".",2)=0:"",1:+("."_$e($p(%val,".",2),1,9))))
+}
+	Return
+%SQLPurgeIndices(pIndices="",pLockExtent=0,pIgnoreIndexList="",pDeleteMappings=0) methodimpl
+	RETURN ..%PurgeIndices(pIndices,pLockExtent,pIgnoreIndexList,,pDeleteMappings)
+%SQLQuickLoad(%rowid,%nolock=0,pkey=0,qq=0) methodimpl
+	// Get fields from row where SQLRowID=%rowid
+	new d,i,il,subs set:%nolock=2 %nolock=1
+	if %nolock=0 { if '..%SQLAcquireLock(%rowid) { set %qrc=114,%msg=$$FormatMessage^%occMessages(,"%SQL.Filer","SQLFiler45",,"data"_"."_"patient",%rowid),%ROWCOUNT=0 QUIT  } set:$zu(115,2) il=$zu(115,2,0) }
+	new s,ul set ul=0,d(1)=%rowid if $zu(115,2)=1 { lock +^data.patientD(d(1))#"S":$zu(115,4) if $t { set ul=1 } else { set %qrc=114,%msg=$$FormatMessage^%occMessages(,"%SQL.Filer","SQLFiler46",,"data"_"."_"patient",%rowid),%ROWCOUNT=0 quit  } }
+	if '$d(^data.patientD(d(1)),s) { set SQLCODE=100,%qrc=100 if %nolock=0 { do:$g(il) $zu(115,2,il) }} else { set SQLCODE=0
+	if qq { set d(26)=$lg(s) if d(26)'="" { new sn set sn=$p(d(26),$e(d(26)),$l(d(26),$e(d(26)))-1) if "data.patient"'=sn { if %nolock=0 { do ..%SQLReleaseLock(%rowid,0,1) do:$g(il) $zu(115,2,il) } kill d set:sn'["." sn="User."_sn do $classmethod(sn,"%SQLQuickLoad",%rowid,%nolock,0,1) QUIT  }}}
+	set d(2)=$lg(s,11) set d(3)=$lg(s,24) set d(4)=$lg(s,16) set d(5)=$lg(s,2) set d(6)=$lg(s,15) set d(7)=$lg(s,21) set d(8)=$lg(s,4) set d(9)=$lg(s,14) set d(10)=$lg(s,18) set d(11)=$lg(s,25) set d(12)=$lg(s,6) set d(13)=$lg(s,5) set d(14)=$lg(s,12) set d(15)=$lg(s,20) set d(16)=$lg(s,3) set d(17)=$lg(s,22) set d(18)=$lg(s,7) set d(19)=$lg(s,13) set d(20)=$lg(s,9) set d(21)=$lg(s,8) set d(22)=$lg(s,23) set d(23)=$lg(s,10) set d(24)=$lg(s,17) set d(25)=$lg(s,19) set d(26)=$lg(s) set d(27)=$lg($lg(s,14),7) set d(28)=$lg($lg(s,14),8) set d(29)=$lg($lg(s,14),3) set d(30)=$lg($lg(s,14),5) set d(31)=$lg($lg(s,14)) set d(32)=$lg($lg(s,14),6) set d(33)=$lg($lg(s,14),2) set d(34)=$lg($lg(s,14),4) set d(35)=$lg($lg(s,12),7) set d(36)=$lg($lg(s,12),8) set d(37)=$lg($lg(s,12),3) set d(38)=$lg($lg(s,12),5) set d(39)=$lg($lg(s,12)) set d(40)=$lg($lg(s,12),6) set d(41)=$lg($lg(s,12),2) set d(42)=$lg($lg(s,12),4)  }
+	do ..%SQLQuickLogicalToOdbc(.d)
+	if SQLCODE set %ROWCOUNT=0 set:SQLCODE<0 SQLCODE=-SQLCODE lock:ul -^data.patientD(d(1))#"SI" set %qrc=SQLCODE QUIT
+	set:qq d=$zobjexport("data.patient",18),d=42,d=$zobjexport(d,18) set i=-1 for  { set i=$o(d(i)) quit:i=""  set d=$zobjexport(d(i),18) } set %qrc=0,%ROWCOUNT=1 lock:ul -^data.patientD(d(1))#"SI" if %nolock=0 { do ..%SQLReleaseLock(%rowid,0,0) do:$g(il) $zu(115,2,il) } QUIT
+	Return
+%SQLReleaseLock(%rowid,s=0,i=0,e="") methodimpl
+	new %d
+	set:e="" e=1 set %d(1)=%rowid set s=$e("E",e)_$e("S",s)_$e("D",i)
+	lock -^data.patientD(%d(1))#s
+	QUIT
+%SQLReleaseTableLock(s=0,i=0) methodimpl
+	set s=$e("S",s)_$e("D",i) lock -^data.patientD#s QUIT 1
+	Return
+%SQLUnlock() methodimpl
+	lock:$a(%l) -^data.patientD(%d(1))#"E"
+	RETURN
+%SQLUnlockError(cname) methodimpl
+	set sqlcode=-110 if %oper="DELETE" { set %msg=$$FormatMessage^%occMessages(,"%SQL.Filer","SQLFiler48",,"data"_"."_"patient",cname) } else { set %msg=$$FormatMessage^%occMessages(,"%SQL.Filer","SQLFiler49",,"data"_"."_"patient",cname) } quit
+	Return
+%SQLUpdate(%rowid,%check,%d,%vco,%tstart=1,%mv=0,%polymorphic=0,%soid,%bufferedColumns=0,%bufferedColumnsDel=0) methodimpl
+	// SQL UPDATE method for table data.patient
+	new %e,bva,%ele,%itm,%key,%f,%l,%n,%nc,%oper,%pos,%s,icol,omcall,s,sn,sqlcode,subs,t set %oper="UPDATE",sqlcode=0,%ROWID=%rowid,$e(%e,1)=$c(0),%l=$c(0,0,0)
+	if '$d(%0CacheSQLRA) { new %0CacheSQLRA set omcall=1 }
+	if '$a(%check),'$a(%check,7),'..%SQLValidateFields(.sqlcode) { set SQLCODE=sqlcode QUIT  }
+	do:'$a(%check,8) ..%SQLNormalizeFields()
+	if $d(%d(1)),%d(1)'=%rowid { set SQLCODE=-107,%msg=$$FormatMessage^%occMessages(,"%SQL.Filer","SQLFiler16",,"ID","data"_"."_"patient") QUIT  }
+	for icol=2:1:42 { set $e(%e,icol)=$c($d(%d(icol))) }
+	set %d(1)=%rowid,%e(1)=%rowid
+	if '$a(%check,2) {
+		new %ls lock +^data.patientD(%d(1))#"E":$zu(115,4) set %ls=$s('$t:0,1:$case($SYSTEM.Lock.ReturnCode(),0:1,4:2,2:2,1:3,:""))
+		set:%ls=2 $e(%check,2)=$c(1) set:%ls=2&&($tlevel) %0CacheLock("data.patient","E")=1 set:$case(%ls,1:1,2:1,:0) $e(%l)=$c(1)
+		if '%ls||(%ls=3) { set SQLCODE=-110,%msg=$$FormatMessage^%occMessages(,"%SQL.Filer",$s('%ls:"SQLFiler40",1:"SQLFiler55"),,%oper,"data"_"."_"patient",$g(%d(1))) RETURN  }
+	}
+	if %tstart { TSTART:($zu(115,1)=1)||('$TLEVEL&&($zu(115,1)=2))  }
+	set $zt="ERRORUpdate"
+	if $g(%vco)="" { do ..%SQLGetOld(%rowid,.%d,.%e,.sqlcode) i sqlcode { s SQLCODE=-109,%msg=$$FormatMessage^%occMessages(,"%SQL.Filer","SQLFiler59",,"data"_"."_"patient",%rowid) do ..%SQLEExit() QUIT  } for icol=26,5,27,9,28,29,30,31,32,33,34,35,14,36,37,38,39,40,41,42 { set:'$d(%d(icol)) %d(icol)=%e(icol) set:%d(icol)=%e(icol) $e(%e,icol)=$c(0) }} else { do ..%SQLGetOldAll() if sqlcode { set SQLCODE=-109,%msg=$$FormatMessage^%occMessages(,"%SQL.Filer","SQLFiler59",,"data"_"."_"patient",%rowid) do ..%SQLEExit() QUIT  } for icol=2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42 { set:'$d(%d(icol)) %d(icol)=%e(icol) set:%d(icol)=%e(icol) $e(%e,icol)=$c(0) }}
+	if %e(26)'="" set sn=$p(%e(26),$e(%e(26)),$l(%e(26),$e(%e(26)))-1) if "data.patient"'=sn new %f do ..%SQLCopyIcolIntoName() do $classmethod(sn,"%SQLUpdate",%rowid,%check,.%d,$g(%vco),%tstart,%mv,1) QUIT
+	do ..%SQLUpdateComputes()
+	if '$a(%check) {
+		do {
+			if $g(%vco)'="" { d @%vco quit:sqlcode<0  }
+			if $a(%e,5),$g(%d(5))="" { do ..%SQLnBuild():'$d(%n),..%SQLMissing($lg(%n,6)) }
+			quit:sqlcode
+		} while 0
+		if sqlcode { set SQLCODE=sqlcode do ..%SQLEExit() QUIT  }
+	}
+	if '$a(%e,9) { if $a(%e,31)||$a(%e,33)||$a(%e,29)||$a(%e,34)||$a(%e,30)||$a(%e,32)||$a(%e,27)||$a(%e,28) { if ($g(%d(31))'="")||($g(%d(33))'="")||($g(%d(29))'="")||($g(%d(34))'="")||($g(%d(30))'="")||($g(%d(32))'="")||($g(%d(27))'="")||($g(%d(28))'="") { set %d(9)=$lb($g(%d(31)),$g(%d(33)),$g(%d(29)),$g(%d(34)),$g(%d(30)),$g(%d(32)),$g(%d(27)),$g(%d(28))) } else { set %d(9)="" } set $e(%e,9)=$c(1) }}		// Define serial field 'birthPlace'
+	if '$a(%e,14) { if $a(%e,39)||$a(%e,41)||$a(%e,37)||$a(%e,42)||$a(%e,38)||$a(%e,40)||$a(%e,35)||$a(%e,36) { if ($g(%d(39))'="")||($g(%d(41))'="")||($g(%d(37))'="")||($g(%d(42))'="")||($g(%d(38))'="")||($g(%d(40))'="")||($g(%d(35))'="")||($g(%d(36))'="") { set %d(14)=$lb($g(%d(39)),$g(%d(41)),$g(%d(37)),$g(%d(42)),$g(%d(38)),$g(%d(40)),$g(%d(35)),$g(%d(36))) } else { set %d(14)="" } set $e(%e,14)=$c(1) }}		// Define serial field 'homeAddress'
+	if ($zboolean(%e,$c(0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1),1)[$c(1)) {
+		set ^data.patientD(%d(1))=$listupdate($g(^data.patientD(%d(1))),1,$a(%e,26):%d(26),$a(%e,5):%d(5),$a(%e,16):%d(16),$a(%e,8):%d(8),$a(%e,13):%d(13),$a(%e,12):%d(12),$a(%e,18):%d(18),$a(%e,21):%d(21),$a(%e,20):%d(20),$a(%e,23):%d(23),$a(%e,2):%d(2),$a(%e,14):%d(14),$a(%e,19):%d(19),$a(%e,9):%d(9),$a(%e,6):%d(6),$a(%e,4):%d(4),$a(%e,24):%d(24),$a(%e,10):%d(10),$a(%e,25):%d(25),$a(%e,15):%d(15),$a(%e,7):%d(7),$a(%e,17):%d(17),$a(%e,22):%d(22),$a(%e,3):%d(3),$a(%e,11):%d(11))
+	}
+	if '$a(%check,3) { 
+		if $a(%e,5)||$a(%e,26) {	// IPPIdx index map
+			if $a(%e,5) { set sn(1)=$zu(28,%e(5),7) set sn(2)=%d(1) k ^data.patientI("IPPIdx",sn(1),sn(2)) }
+			set sn(1)=$zu(28,%d(5),7) set sn(2)=%d(1) set ^data.patientI("IPPIdx",sn(1),sn(2))=%d(26)
+		}
+	}
+	if '$a(%check,4) { do ..%SQLAfterTriggers() if sqlcode { set SQLCODE=sqlcode do ..%SQLEExit() QUIT  }}
+	do ..%SQLUnlock() TCOMMIT:%tstart&&($zu(115,1)=1)
+	set SQLCODE=0 kill:$g(omcall) %0CacheSQLRA
+	QUIT
+ERRORUpdate	set $zt="",SQLCODE=-415,%msg=$s($g(%msg)'="":%msg_" -- ",1:"")_$$FormatMessage^%occMessages(,"%SQL.Filer","SQLFiler51",,%oper,"data"_"."_"patient",$ze) if $ze["<FRAMESTACK>" { set %msg=$$FormatMessage^%occMessages(,"%SQL.Filer","SQLFiler52",,$ze,%oper,"data"_"."_"patient") do ##Class(%SYS.System).WriteToConsoleLog(%msg) if ($zu(67,10,$j)=1)||($zu(67,10,$j)=3) { write !,%msg h 3 } HALT  } do ..%SQLEExit() QUIT  
+	Return
+%SQLUpdateComputes(view=0) methodimpl
+	if $a(%e,9) do SQLComputeUpd27 set:%d(27)'=$g(%e(27)) $e(%e,27)=$c(1)
+	if $a(%e,9) do SQLComputeUpd28 set:%d(28)'=$g(%e(28)) $e(%e,28)=$c(1)
+	if $a(%e,9) do SQLComputeUpd29 set:%d(29)'=$g(%e(29)) $e(%e,29)=$c(1)
+	if $a(%e,9) do SQLComputeUpd30 set:%d(30)'=$g(%e(30)) $e(%e,30)=$c(1)
+	if $a(%e,9) do SQLComputeUpd31 set:%d(31)'=$g(%e(31)) $e(%e,31)=$c(1)
+	if $a(%e,9) do SQLComputeUpd32 set:%d(32)'=$g(%e(32)) $e(%e,32)=$c(1)
+	if $a(%e,9) do SQLComputeUpd33 set:%d(33)'=$g(%e(33)) $e(%e,33)=$c(1)
+	if $a(%e,9) do SQLComputeUpd34 set:%d(34)'=$g(%e(34)) $e(%e,34)=$c(1)
+	if $a(%e,14) do SQLComputeUpd35 set:%d(35)'=$g(%e(35)) $e(%e,35)=$c(1)
+	if $a(%e,14) do SQLComputeUpd36 set:%d(36)'=$g(%e(36)) $e(%e,36)=$c(1)
+	if $a(%e,14) do SQLComputeUpd37 set:%d(37)'=$g(%e(37)) $e(%e,37)=$c(1)
+	if $a(%e,14) do SQLComputeUpd38 set:%d(38)'=$g(%e(38)) $e(%e,38)=$c(1)
+	if $a(%e,14) do SQLComputeUpd39 set:%d(39)'=$g(%e(39)) $e(%e,39)=$c(1)
+	if $a(%e,14) do SQLComputeUpd40 set:%d(40)'=$g(%e(40)) $e(%e,40)=$c(1)
+	if $a(%e,14) do SQLComputeUpd41 set:%d(41)'=$g(%e(41)) $e(%e,41)=$c(1)
+	if $a(%e,14) do SQLComputeUpd42 set:%d(42)'=$g(%e(42)) $e(%e,42)=$c(1)
+	QUIT
+SQLComputeUpd27		// Compute code for field birthPlace_City
+ set:(%oper="INSERT"&&($g(%d(9))'=""))||(%oper="UPDATE") %d(27)=$lg($g(%d(9)),7) quit
+SQLComputeUpd28		// Compute code for field birthPlace_Country
+ set:(%oper="INSERT"&&($g(%d(9))'=""))||(%oper="UPDATE") %d(28)=$lg($g(%d(9)),8) quit
+SQLComputeUpd29		// Compute code for field birthPlace_GeographicComplement
+ set:(%oper="INSERT"&&($g(%d(9))'=""))||(%oper="UPDATE") %d(29)=$lg($g(%d(9)),3) quit
+SQLComputeUpd30		// Compute code for field birthPlace_LocalityPOBox
+ set:(%oper="INSERT"&&($g(%d(9))'=""))||(%oper="UPDATE") %d(30)=$lg($g(%d(9)),5) quit
+SQLComputeUpd31		// Compute code for field birthPlace_Name
+ set:(%oper="INSERT"&&($g(%d(9))'=""))||(%oper="UPDATE") %d(31)=$lg($g(%d(9)),1) quit
+SQLComputeUpd32		// Compute code for field birthPlace_PostalCode
+ set:(%oper="INSERT"&&($g(%d(9))'=""))||(%oper="UPDATE") %d(32)=$lg($g(%d(9)),6) quit
+SQLComputeUpd33		// Compute code for field birthPlace_RecipientComplement
+ set:(%oper="INSERT"&&($g(%d(9))'=""))||(%oper="UPDATE") %d(33)=$lg($g(%d(9)),2) quit
+SQLComputeUpd34		// Compute code for field birthPlace_Street
+ set:(%oper="INSERT"&&($g(%d(9))'=""))||(%oper="UPDATE") %d(34)=$lg($g(%d(9)),4) quit
+SQLComputeUpd35		// Compute code for field homeAddress_City
+ set:(%oper="INSERT"&&($g(%d(14))'=""))||(%oper="UPDATE") %d(35)=$lg($g(%d(14)),7) quit
+SQLComputeUpd36		// Compute code for field homeAddress_Country
+ set:(%oper="INSERT"&&($g(%d(14))'=""))||(%oper="UPDATE") %d(36)=$lg($g(%d(14)),8) quit
+SQLComputeUpd37		// Compute code for field homeAddress_GeographicComplement
+ set:(%oper="INSERT"&&($g(%d(14))'=""))||(%oper="UPDATE") %d(37)=$lg($g(%d(14)),3) quit
+SQLComputeUpd38		// Compute code for field homeAddress_LocalityPOBox
+ set:(%oper="INSERT"&&($g(%d(14))'=""))||(%oper="UPDATE") %d(38)=$lg($g(%d(14)),5) quit
+SQLComputeUpd39		// Compute code for field homeAddress_Name
+ set:(%oper="INSERT"&&($g(%d(14))'=""))||(%oper="UPDATE") %d(39)=$lg($g(%d(14)),1) quit
+SQLComputeUpd40		// Compute code for field homeAddress_PostalCode
+ set:(%oper="INSERT"&&($g(%d(14))'=""))||(%oper="UPDATE") %d(40)=$lg($g(%d(14)),6) quit
+SQLComputeUpd41		// Compute code for field homeAddress_RecipientComplement
+ set:(%oper="INSERT"&&($g(%d(14))'=""))||(%oper="UPDATE") %d(41)=$lg($g(%d(14)),2) quit
+SQLComputeUpd42		// Compute code for field homeAddress_Street
+ set:(%oper="INSERT"&&($g(%d(14))'=""))||(%oper="UPDATE") %d(42)=$lg($g(%d(14)),4) quit
+%SQLValidateCompFields(sqlcode) methodimpl
+	QUIT 'sqlcode
+%SQLValidateFields(sqlcode) methodimpl
+	if $g(%d(2))'="",'($s($zu(115,13)&&(%d(2)=$c(0)):1,$isvalidnum(%d(2),0,-672045,2980013):1,'$isvalidnum(%d(2)):$$Error^%apiOBJ(7207,%d(2)),%d(2)<-672045:$$Error^%apiOBJ(7204,%d(2),-672045),1:$$Error^%apiOBJ(7203,%d(2),2980013))) { set sqlcode=..%SQLInvalid(2+1,%d(2)) } 
+	if $g(%d(3))'="",'($s($zu(115,13)&&(%d(3)=$c(0)):1,$isvalidnum(%d(3),0,-672045,2980013):1,'$isvalidnum(%d(3)):$$Error^%apiOBJ(7207,%d(3)),%d(3)<-672045:$$Error^%apiOBJ(7204,%d(3),-672045),1:$$Error^%apiOBJ(7203,%d(3),2980013))) { set sqlcode=..%SQLInvalid(3+1,%d(3)) } 
+	if $g(%d(12))'="",'($s(($l(%d(12))'>250)&&(%d(12)?1.(1AN,1".",1"-",1"_")1"@"1.(1AN,1"-")1"."1.(1AN,1"-")):1,$l(%d(12))>250:$$Error^%apiOBJ(7201,%d(12),250),1:$$Error^%apiOBJ(7209,%d(12),"1.(1AN,1""."",1""-"",1""_"")1""@""1.(1AN,1""-"")1"".""1.(1AN,1""-"")"))) { set sqlcode=..%SQLInvalid(12+1,%d(12)) } 
+	if $g(%d(10))'="",'($$ValidateField10(%d(10))) { set sqlcode=..%SQLInvalid(10+1,%d(10)) } 
+	if $g(%d(15))'="",'($$ValidateField15(%d(15))) { set sqlcode=..%SQLInvalid(15+1,%d(15)) } 
+	if $g(%d(25))'="",'($$ValidateField25(%d(25))) { set sqlcode=..%SQLInvalid(25+1,%d(25)) } 
+	if $g(%d(17))'="",'($s(%d(17)'[","&&(",C,P,D,V,U,A,M,S,"[(","_$select(%d(17)=$c(0):"",1:%d(17))_",")):1,1:$$Error^%apiOBJ(7205,%d(17),",C,P,D,V,U,A,M,S"))) { set sqlcode=..%SQLInvalid(17+1,%d(17)) } 
+	if $g(%d(24))'="",'($s(%d(24)'[","&&(",qualified,unqualified,deleted,"[(","_$select(%d(24)=$c(0):"",1:%d(24))_",")):1,1:$$Error^%apiOBJ(7205,%d(24),",qualified,unqualified,deleted"))) { set sqlcode=..%SQLInvalid(24+1,%d(24)) } 
+	new %f for %f=32,40 { if $g(%d(%f))'="",'($s(($l(%d(%f))'>5)&&(%d(%f)?5N):1,$l(%d(%f))>5:$$Error^%apiOBJ(7201,%d(%f),5),1:$$Error^%apiOBJ(7209,%d(%f),"5N"))) set sqlcode=..%SQLInvalid(%f+1,$g(%d(%f))) quit  } 
+	if $g(%d(23))'="",'(%d(23)'[","&&(",1,2,3,"[(","_%d(23)_","))) { set sqlcode=..%SQLInvalid(23+1,%d(23)) } 
+	for %f=5,6,18,20,21 { if $g(%d(%f))'="",'(($l(%d(%f))'>20)) set sqlcode=..%SQLInvalid(%f+1,$g(%d(%f))) quit  } 
+	for %f=8,13,16,22 { if $g(%d(%f))'="",'(($l(%d(%f))'>250)) set sqlcode=..%SQLInvalid(%f+1,$g(%d(%f))) quit  } 
+	for %f=27,35 { if $g(%d(%f))'="",'(($l(%d(%f))'>32)) set sqlcode=..%SQLInvalid(%f+1,$g(%d(%f))) quit  } 
+	for %f=28,29,30,31,33,34,36,37,38,39,41,42 { if $g(%d(%f))'="",'(($l(%d(%f))'>38)) set sqlcode=..%SQLInvalid(%f+1,$g(%d(%f))) quit  } 
+	for %f=4,7,19 { if $g(%d(%f))'="",'(($l(%d(%f))'>50)) set sqlcode=..%SQLInvalid(%f+1,$g(%d(%f))) quit  } 
+	QUIT 'sqlcode
+ValidateField10(%val) {	RETURN:$zu(115,13)&&(%val=$c(0)) 1
+	Set val=%val,%val=$select(%val=(%val\1):$zdate(%val,3,,,,,0,,"error")_" 00:00:00",%val?1.2N1":"2N1":"2N.1(1"."1.N):$zdate($h,3,,,,,0)_" "_%val,$length(%val)=10:%val_" 00:00:00",1:%val)
+	Quit:($length(%val)<19||($zdatetimeh(%val,3,,,,,,0,,"")="")) $$Error^%apiOBJ(7208,val)
+	Quit 1
+}
+ValidateField15(%val="") {	Quit $case(%val,"":1,1:1,0:1,:$$Error^%apiOBJ(7206,%val))
+}
+ValidateField25(%val) {	RETURN:$zu(115,13)&&(%val=$c(0)) 1
+	Set val=%val,%val=$select(%val=(%val\1):$zdate(%val,3,,,,,0,,"error")_" 00:00:00",%val?1.2N1":"2N1":"2N.1(1"."1.N):$zdate($h,3,,,,,0)_" "_%val,$length(%val)=10:%val_" 00:00:00",1:%val)
+	Quit:($length(%val)<19||($zdatetimeh(%val,3,,,,,,0,,"")="")) $$Error^%apiOBJ(7208,val)
+	Quit 1
+}
+	Return
+%SQLnBuild() methodimpl {
+	set %n=$lb(,"ID","DOB","DOD","INS","IPP","SSN","anonymat","birthName","birthPlace","createdAt","createdBy","email","firstName","homeAddress","isTemporary","lastName","maritalStatus","mobilePhone","nationality","otherPhone","phone","professionalCategory","sex","status","updatedAt","x__classname","birthPlace_City","birthPlace_Country","birthPlace_GeographicComplement","birthPlace_LocalityPOBox","birthPlace_Name","birthPlace_PostalCode","birthPlace_RecipientComplement","birthPlace_Street","homeAddress_City","homeAddress_Country","homeAddress_GeographicComplement","homeAddress_LocalityPOBox","homeAddress_Name","homeAddress_PostalCode","homeAddress_RecipientComplement","homeAddress_Street")
+	QUIT }
+%Save(related=1) methodimpl {
+	Set $ZTrap="%SaveERR"
+	New %objTX Set sc=1,traninit=0 If '$data(%objTX2) New %objTX2 Set %objTX2=1
+	If +$g(%objtxSTATUS)=0 { Set traninit=1 k %objtxSTATUS,%objtxLIST,%objtxOIDASSIGNED,%objtxOIDUNASSIGNED,%objtxMODIFIED,%objtxVERSION k:'$TLevel %objtxTID,%objtxID i '$zu(115,9) { s %objtxSTATUS=1 } else { TStart  s %objtxSTATUS=2 } }
+	If $get(%objTX2(+$this)) Set sc=..%BuildObjectGraph(1) If ('sc) { ZTrap "SG" } Set intRef=+$this,objValue=$get(%objTX(1,+$g(%objTX(0,intRef)),1)),sc=..%SerializeObject(.objValue,1) If ('sc) { ZTrap "SG" } Set %objTX(1,%objTX(0,intRef),1)=objValue GoTo %SaveCOMMIT
+	Set sc=..%BuildObjectGraph(related+2) If ('sc) ZTrap "SG"
+	If '$data(%objTX(2)) s sc=1 GoTo %SaveCOMMIT
+	Set %objTX(3)=0,i="" For  Set i=$order(%objTX(2,i),1,data) Quit:i=""  Set intRef=$li(data) If '$data(%objTX(1,+$g(%objTX(0,intRef)),2)) Set %objTX(3,$increment(%objTX(3)))=%objTX(1,%objTX(0,intRef)) Kill %objTX(2,i),%objTX(11,intRef)
+	For ptr=1:1 Quit:ptr>%objTX(3)  Set objRef=%objTX(3,ptr),objValue=$get(%objTX(1,+$g(%objTX(0,+objRef)),1)),sc=objRef.%SerializeObject(.objValue) Do  Set %objTX(1,%objTX(0,+objRef),1)=objValue Kill %objTX(1,%objTX(0,+objRef),3) Do $system.CLS.SetModified(objRef,0)
+	. If ('sc) ZTrap "SG"
+	. i $g(%objtxSTATUS)=2 { Set %objtxMODIFIED(+objRef)=$system.CLS.GetModifiedBits(objRef) }
+	. Set intSucc="" For  Set intSucc=$order(%objTX(1,%objTX(0,+objRef),3,intSucc)) Quit:intSucc=""  Kill %objTX(1,%objTX(0,+objRef),3,intSucc),%objTX(1,intSucc,2,%objTX(0,+objRef)) If '$data(%objTX(1,intSucc,2)) Set %objTX(3,$increment(%objTX(3)))=%objTX(1,intSucc) Kill:$d(%objTX(11,+%objTX(1,intSucc))) %objTX(2,%objTX(11,+%objTX(1,intSucc))),%objTX(11,+%objTX(1,intSucc))
+	Kill %objTX(3) Set %objTX(3)=0 For  Set pserial=0 Do  Quit:'pserial
+	. Set i="" For  Set i=$order(%objTX(2,i),1,data) Quit:i=""  Set intPred="",intRef=$li(data) For  Set intPred=$order(%objTX(1,%objTX(0,intRef),2,intPred)) Quit:intPred=""  If $get(%objTX(1,intPred,6))=1 Set objValue=$get(%objTX(1,intPred,1)),sc=(%objTX(1,intPred)).%SerializeObject(.objValue,1) If ('sc) { If $d(%objTX(11,+%objTX(1,intPred))) { Set %objTX(2,%objTX(11,+%objTX(1,intPred)),1)=sc } Else { Set %objTX(2,$i(%objTX(2)),1)=sc,%objTX(11,+%objTX(1,intPred))=%objTX(2) } } If (''sc) Set pserial=1,%objTX(1,intPred,1)=objValue Do
+	. . Set intSucc="" For  Set intSucc=$order(%objTX(1,intPred,3,intSucc)) Quit:intSucc=""  Kill %objTX(1,intPred,3,intSucc),%objTX(1,intSucc,2,intPred) If '$data(%objTX(1,intSucc,2)) Set %objTX(3,$i(%objTX(3)))=%objTX(1,intSucc) Kill:$d(%objTX(11,+%objTX(1,intSucc))) %objTX(2,%objTX(11,+%objTX(1,intSucc))),%objTX(11,+%objTX(1,intSucc))
+	. . For ptr=1:1 Quit:ptr>%objTX(3)  Set objSerialize=%objTX(3,ptr),objValue=$get(%objTX(1,+$g(%objTX(0,+objSerialize)),1)),sc=objSerialize.%SerializeObject(.objValue) Do  Set %objTX(1,%objTX(0,+objSerialize),1)=objValue Kill %objTX(1,%objTX(0,+objSerialize),3) Do $system.CLS.SetModified(objSerialize,0)
+	. . . If ('sc) ZTrap "SG"
+	. . . i $g(%objtxSTATUS)=2 { Set %objtxMODIFIED(+objSerialize)=$system.CLS.GetModifiedBits(objSerialize) }
+	. . . Set intSucc="" For  Set intSucc=$order(%objTX(1,%objTX(0,+objSerialize),3,intSucc)) Quit:intSucc=""  Kill %objTX(1,%objTX(0,+objSerialize),3,intSucc),%objTX(1,intSucc,2,%objTX(0,+objSerialize)) If '$data(%objTX(1,intSucc,2)) Set %objTX(3,$i(%objTX(3)))=%objTX(1,intSucc) Kill:$d(%objTX(11,+%objTX(1,intSucc))) %objTX(2,%objTX(11,+%objTX(1,intSucc))),%objTX(11,+%objTX(1,intSucc))
+	. . Kill %objTX(3) Set %objTX(3)=0
+	If $data(%objTX(2))>2 {
+		Set sc=$$Error^%apiOBJ(5827,$classname())
+		set i="" for  set i=$order(%objTX(2,i)) quit:i=""  if ('$Get(%objTX(2,i,1),1)) set sc=$$EmbedStatus^%apiOBJ(sc,%objTX(2,i,1))
+	 	ZTrap "SG"
+	}
+	Set cmd="" For  Set cmd=$order(%objTX(9,cmd)) Quit:cmd=""  Xecute cmd
+%SaveCOMMIT	If traninit { i $g(%objtxSTATUS)=1 { k %objtxSTATUS } else { If $Tlevel { TCommit  } k %objtxSTATUS,%objtxLIST,%objtxOIDASSIGNED,%objtxOIDUNASSIGNED,%objtxMODIFIED,%objtxVERSION k:'$TLevel %objtxTID,%objtxID } }
+	Do $system.CLS.SetModified(0) Quit sc
+%SaveERR	Set $ZTrap="" If $extract($zerror,1,5)'="<ZSG>" Set sc=$$Error^%apiOBJ(5002,$ZE)
+	If $get(traninit) { i $g(%objtxSTATUS)=2 { s sc=$select(+sc:$$%TRollBack^%occTransaction(),1:$$AppendStatus^%occSystem(sc,$$%TRollBack^%occTransaction())) k %objtxTID,%objtxID } else { k %objtxSTATUS } }
+	Quit sc }
+%SaveData(id) methodimpl {
+	try {
+		set id=$listget(i%"%%OID") if id'="" { set insert=0,idassigned=1 } else { set insert=1,idassigned=0 }
+		set lock=0,lockok=0,tSharedLock=0
+		if 'idassigned { set id=$i(^data.patientD) do ..%IdSet(id) set:$g(%objtxSTATUS)=2 %objtxOIDASSIGNED(+$this)="" }
+		set zzc10v1=$zu(28,i%IPP,7,32768)
+		try {
+			set tInnerException = ""
+			;
+			if 'insert {
+				if (i%%Concurrency<4)&&(i%%Concurrency) { lock +(^data.patientD(id)#"E"):$zu(115,4) set lockok=$s('$t:0,1:$case($SYSTEM.Lock.ReturnCode(),0:1,2:2,4:2,:0)) set:lockok=2&&($tlevel) %0CacheLock($classname(),"E")=1 if lockok { set lock=1 } else { Throw ##class(%Exception.StatusException).ThrowIfInterrupt($$Error^%apiOBJ(5803,$classname())) } }
+				if ('$Data(^data.patientD(id))) {
+					set insert=1
+					if lock { lock -(^data.patientD(id)#"E") set (lock,lockok) = 0 }
+				}
+			}
+			if insert {
+				if ('lockok&&..%Concurrency&&$tlevel)||(i%%Concurrency=4) {  lock +(^data.patientD(id)#"E"):$zu(115,4) set lockok=$s('$t:0,1:$case($SYSTEM.Lock.ReturnCode(),0:1,2:2,4:2,:0)) set:(lockok=2&&(i%%Concurrency'=4)) %0CacheLock($classname(),"E")=1 set:lockok lock=1 if 'lockok { Throw ##class(%Exception.StatusException).ThrowIfInterrupt($$Error^%apiOBJ(5803,$classname())) } }
+				if i%%Concurrency=3 { lock +(^data.patientD(id)#"ES") set tSharedLock=1 }
+				set ^data.patientD(id)=$lb("",i%IPP,i%lastName,i%birthName,i%firstName,i%email,i%mobilePhone,i%phone,i%otherPhone,i%sex,i%DOB,i%homeAddress,i%nationality,i%birthPlace,i%SSN,i%INS,i%status,i%createdAt,i%updatedAt,i%isTemporary,i%anonymat,i%maritalStatus,i%professionalCategory,i%DOD,i%createdBy)
+				set ^data.patientI("IPPIdx",zzc10v1,id)=""
+				do ..%ExecuteAfterTriggers("INSERT",i%"%%OID",$this)
+			}
+			else {
+				set zzc33v1=$listget(^data.patientD(id),2)
+				set tNew(1)=id,tSQLCODE=0 do ..%SQLGetOld(id,.tNew,.tOld,.tSQLCODE)
+				if tSQLCODE < 0 { throw ##class(%Exception.SQL).CreateFromSQLCODE(tSQLCODE,"Error loading old values for Object triggers"_$select($get(%msg)'="":": "_%msg,1:"")) }
+				if (i%IPP'=zzc33v1) {
+					kill ^data.patientI("IPPIdx",$zu(28,zzc33v1,7,32768),id)
+					set ^data.patientI("IPPIdx",zzc10v1,id)=""
+				}
+				set ^data.patientD(id)=$lb("",i%IPP,i%lastName,i%birthName,i%firstName,i%email,i%mobilePhone,i%phone,i%otherPhone,i%sex,i%DOB,i%homeAddress,i%nationality,i%birthPlace,i%SSN,i%INS,i%status,i%createdAt,i%updatedAt,i%isTemporary,i%anonymat,i%maritalStatus,i%professionalCategory,i%DOD,i%createdBy)
+				do ..%ExecuteAfterTriggers("UPDATE",i%"%%OID",$this,.tOld)
+			}
+			set tStatus = 1
+			set context=$system.Context.SQL() if $g(context.Stats)<$zu(99) { do AggregateStats^%SYS.SQLSRV() }
+			set sHash="^data.patient^"_insert
+			set $lg(sCnt,,,sRowCnt)=$g(context.Stats($namespace,sHash)),context.Stats($namespace,sHash)=$lb(sCnt+1,,,sRowCnt+1)
+		}
+		catch tInnerException {
+			if ('idassigned) { Set $zobjoid("",$listget(i%"%%OID"))="",i%"%%OID"="" kill:$g(%objtxSTATUS)=2 %objtxOIDASSIGNED(+$this) }
+			if (tSharedLock) {  lock -(^data.patientD(id)#"ES") } elseif (lockok=1)&&(insert)&&(i%%Concurrency=4) {  lock -(^data.patientD(id)) }
+		}
+		if lock lock -(^data.patientD(id)#"E")
+		if $Isobject(tInnerException) { throw tInnerException }
+	}
+	catch tException {
+		set tStatus = tException.AsStatus()
+	}
+	quit tStatus }
+%SaveDirect(id="",idList="",data,concurrency=-1) methodimpl {
+	try {
+		set zzc5v1=$listget(data,2)
+		set zzc5v2=$listget(data,1)
+		if concurrency=-1 { set concurrency=$zu(115,10) }
+		if id'="" { set insert=0,idassigned=1 } else { set insert=1,idassigned=0 }
+		set lock=0,tSharedLock=0
+		if 'idassigned { set id=$i(^data.patientD) }
+		set zzc10v1=$zu(28,zzc5v1,7,32768)
+		try {
+			set tInnerException = ""
+			;
+			if 'insert {
+				if concurrency { lock +(^data.patientD(id)#"E"):$zu(115,4) set lock=$s('$t:0,1:$case($SYSTEM.Lock.ReturnCode(),0:1,2:2,4:2,:0)) set:lock=2&&($tlevel) %0CacheLock($classname(),"E")=1 if 'lock { Throw ##class(%Exception.StatusException).ThrowIfInterrupt($$Error^%apiOBJ(5803,$classname())) } }
+				if ('$Data(^data.patientD(id))) {
+					set insert=1
+					if lock { lock -(^data.patientD(id)#"E") set (lock,lockok) = 0 }
+				}
+			}
+			if insert {
+				if concurrency { lock +(^data.patientD(id)#"E"):$zu(115,4) set lock=$s('$t:0,1:$case($SYSTEM.Lock.ReturnCode(),0:1,2:2,4:2,:0)) set:lock=2&&($tlevel) %0CacheLock($classname(),"E")=1 if 'lock { Throw ##class(%Exception.StatusException).ThrowIfInterrupt($$Error^%apiOBJ(5803,$classname())) } }
+				set tNew(1)=id
+				set ^data.patientD(id)=data
+				set ^data.patientI("IPPIdx",zzc10v1,id)=zzc5v2
+				do ..%ExecuteAfterTriggers("INSERT",$select(id="":"",1:$listbuild(id_"",$classname())),.tNew)
+			}
+			else {
+				set zzc33v1=$lg(idList,1)
+				set zzc33v2=$listget(^data.patientD(zzc33v1),2)
+				set tNew(1)=id
+				set tNew(1)=id,tSQLCODE=0 do ..%SQLGetOld(id,.tNew,.tOld,.tSQLCODE)
+				if tSQLCODE < 0 { throw ##class(%Exception.SQL).CreateFromSQLCODE(tSQLCODE,"Error loading old values for Object triggers"_$select($get(%msg)'="":": "_%msg,1:"")) }
+				if (zzc5v1'=zzc33v2) {
+					kill ^data.patientI("IPPIdx",$zu(28,zzc33v2,7,32768),zzc33v1)
+					set ^data.patientI("IPPIdx",zzc10v1,id)=zzc5v2
+				}
+				set ^data.patientD(id)=data
+				do ..%ExecuteAfterTriggers("UPDATE",$select(id="":"",1:$listbuild(id_"",$classname())),.tNew,.tOld)
+			}
+			set tStatus = 1
+			set context=$system.Context.SQL() if $g(context.Stats)<$zu(99) { do AggregateStats^%SYS.SQLSRV() }
+			set sHash="^data.patient^"_insert
+			set $lg(sCnt,,,sRowCnt)=$g(context.Stats($namespace,sHash)),context.Stats($namespace,sHash)=$lb(sCnt+1,,,sRowCnt+1)
+		}
+		catch tInnerException {
+		}
+		if lock lock -(^data.patientD(id)#"E")
+		if $Isobject(tInnerException) { throw tInnerException }
+	}
+	catch tException {
+		set tStatus = tException.AsStatus()
+	}
+	quit tStatus }
+%SaveIndices(pStartId="",pEndId="",lockExtent=0) methodimpl {
+	If lockExtent {
+		Set sc=..%LockExtent(0)
+		Quit:('sc) sc
+	}
+	s id=$order(^data.patientD(pStartId),-1),tEndId=$S(pEndId'="":pEndId,1:pStartId)
+BSLoop	s id=$O(^data.patientD(id)) g:(id="")||(id]]tEndId) BSLoopDun
+	Set bsv0N1=$Get(^data.patientD(id))
+	Set bsv0N2=$zu(28,$listget(bsv0N1,2),7,32768)
+	Set ^data.patientI("IPPIdx",bsv0N2,id)=$listget(bsv0N1,1)
+	g BSLoop
+BSLoopDun
+	If lockExtent { Do ..%UnlockExtent(0) }
+	Quit 1
+CatchError	Set $ZTrap=""
+	If $ZE'="" {
+		Set sc = $$Error^%apiOBJ(5002,$ZE)
+	}
+	If lockExtent { Do ..%UnlockExtent(0) }
+	Quit sc }
+%SerializeObject(serial,partial=0) methodimpl {
+	try {
+		If $get(%objTX2(+$this)) { Set partial = 1 } ElseIf ('partial) { Set %objTX2(+$this) = 1 }
+		Set sc=..%ValidateObject(,0) Throw:('sc) ##class(%Exception.StatusException).ThrowIfInterrupt(sc)
+		Set sc=..%NormalizeObject() Throw:('sc) ##class(%Exception.StatusException).ThrowIfInterrupt(sc)
+		If r%birthPlace'="" { Set:'$data(%objTX(0,+r%birthPlace)) %objTX(0,+r%birthPlace)=$i(%objTX(1)),%objTX(1,%objTX(0,+r%birthPlace))=r%birthPlace,%objTX(1,%objTX(0,+r%birthPlace),1)=..birthPlaceGetObject(1),%objTX(1,%objTX(0,+r%birthPlace),6)=2 Set M%birthPlace=1,i%birthPlace=$listget(%objTX(1,%objTX(0,+r%birthPlace),1)) }
+		If r%createdBy'="" { Set:'$data(%objTX(0,+r%createdBy)) %objTX(0,+r%createdBy)=$i(%objTX(1)),%objTX(1,%objTX(0,+r%createdBy))=r%createdBy,%objTX(1,%objTX(0,+r%createdBy),1)=..createdByGetObject(1),%objTX(1,%objTX(0,+r%createdBy),6)=1 Set M%createdBy=1,i%createdBy=$listget(%objTX(1,%objTX(0,+r%createdBy),1)) }
+		If r%homeAddress'="" { Set:'$data(%objTX(0,+r%homeAddress)) %objTX(0,+r%homeAddress)=$i(%objTX(1)),%objTX(1,%objTX(0,+r%homeAddress))=r%homeAddress,%objTX(1,%objTX(0,+r%homeAddress),1)=..homeAddressGetObject(1),%objTX(1,%objTX(0,+r%homeAddress),6)=2 Set M%homeAddress=1,i%homeAddress=$listget(%objTX(1,%objTX(0,+r%homeAddress),1)) }
+		s:$g(%objtxSTATUS)=2 %objtxLIST(+$this)=$this
+		Set id=$listget(serial),sc=..%SaveData(.id) If ('sc) { Throw ##class(%Exception.StatusException).ThrowIfInterrupt(sc) }
+		Set serial=(..%Oid())
+		if 'partial {
+			Set %objTX2(+$this) = 0
+		}
+		set sc=1
+	}
+	catch tException {
+		If 'partial { Set %objTX2(+$this) = 0 }
+		set sc = tException.AsStatus()
+	}
+	Quit sc }
+%AddToSaveSet(depth=3,refresh=0) methodimpl {
+	Set sc=1,intOref=+$this
+	If $data(%objTX(0,intOref),index) {
+		If 'refresh RETURN 1
+		Set intPoref="" For  Set intPoref=$order(%objTX(1,index,2,intPoref)) Quit:intPoref=""  Kill %objTX(1,%objTX(0,intPoref),3,index),%objTX(1,index,2,%objTX(0,intPoref))
+	}
+	Set:'$d(index) (index,%objTX(0,intOref))=$i(%objTX(1)),%objTX(1,index)=$this Set %objTX(1,index,1)=i%"%%OID",%objTX(1,index,6)=1 If (i%"%%OID" '= "") && (depth<2) { Quit 1 } Else { Set %objTX(7,index)=$lb(intOref,1) }
+	if ('$d(i%birthPlace))&&(..birthPlace)
+	Set Poref=r%birthPlace If Poref'="" Set:'$data(%objTX(0,+Poref)) %objTX(6,$i(%objTX(6)))=Poref Set %objTX(8,$i(%objTX(8)))=$lb(+Poref,intOref,3,i%birthPlace)
+	Set Poref=r%createdBy If Poref'="" Set:'$data(%objTX(0,+Poref)) %objTX(6,$i(%objTX(6)))=Poref Set %objTX(8,$i(%objTX(8)))=$lb(+Poref,intOref,2)
+	if ('$d(i%homeAddress))&&(..homeAddress)
+	Set Poref=r%homeAddress If Poref'="" Set:'$data(%objTX(0,+Poref)) %objTX(6,$i(%objTX(6)))=Poref Set %objTX(8,$i(%objTX(8)))=$lb(+Poref,intOref,3,i%homeAddress)
+exit	Quit sc }
+%SortBegin(idxlist="",excludeunique=0) methodimpl
+	if $select(idxlist="":1,$listfind(idxlist,"IPPIdx"):1,1:0) If $SortBegin(^data.patientI("IPPIdx"))
+	RETURN 1
+%SortEnd(idxlist="",commit=1,excludeunique=0) methodimpl {
+	if $select(idxlist="":1,$listfind(idxlist,"IPPIdx"):1,1:0) If $SortEnd(^data.patientI("IPPIdx"),commit)
+	RETURN 1 }
+%UnlockExtent(shared=0,immediate=0) methodimpl {
+	If 'shared {
+		If 'immediate {
+			Lock -^data.patientD
+			 Quit 1
+		}
+		Lock -^data.patientD#"I"
+		Quit 1
+	}
+	If 'immediate {
+		Lock -^data.patientD#"S"
+		Quit 1
+	}
+	Lock -^data.patientD#"SI"
+	Quit 1 }
+%UnlockId(id,shared=0,immediate=0) methodimpl {
+	If 'shared {
+		If 'immediate {
+			Lock -(^data.patientD(id)#"E")
+			Quit 1
+		}
+		Lock -(^data.patientD(id)#"IE")
+		Quit 1
+	}
+	If 'immediate {
+		Lock -(^data.patientD(id)#"SE")
+		Quit 1
+	}
+	Lock -(^data.patientD(id)#"SIE")
+	Quit 1 }
+%ValidateIndices(idxList="",autoCorrect=0,lockOption=1,multiProcess=1,mapList,verbose=1,errors) methodimpl
+	if '$listvalid(idxList) { QUIT $$Error^%apiOBJ(5591,"##class(data.patient).%ValidateIndices()","idxList",""""" or a $list of index names") }
+	if $case(autoCorrect,1:0,0:0,:1) { QUIT $$Error^%apiOBJ(5591,"##class(data.patient).%ValidateIndices()","autoCorrect","'0' or '1'") }
+	if $case(lockOption,2:0,1:0,0:0,:1) { QUIT $$Error^%apiOBJ(5591,"##class(data.patient).%ValidateIndices()","lockOption","'0', '1' or '2'") }
+	if $case(multiProcess,1:0,0:0,:1) { QUIT $$Error^%apiOBJ(5591,"##class(data.patient).%ValidateIndices()","multiProcess","'0' or '1'") }
+	if $case(verbose,1:0,0:0,:1) { QUIT $$Error^%apiOBJ(5591,"##class(data.patient).%ValidateIndices()","verbose","'0' or '1'") }
+	new mapList QUIT $$ValidateIndices^%SYS.SECURITY("data.patient",idxList,autoCorrect,lockOption,multiProcess,,verbose,.errors)
+%ValidateObject(unused=0,checkserial=1) methodimpl {
+	set sc=1
+	If (r%birthPlace'="")||m%birthPlace Set iv=..birthPlace If checkserial Set rc=iv.%ValidateObject(,1) If ('rc) Set sc=$$EmbedErr^%occSystem(sc,rc,5802,"birthPlace",..birthPlace)
+	If (r%homeAddress'="")||m%homeAddress Set iv=..homeAddress If checkserial Set rc=iv.%ValidateObject(,1) If ('rc) Set sc=$$EmbedErr^%occSystem(sc,rc,5802,"homeAddress",..homeAddress)
+	If '$system.CLS.GetModified() Quit sc
+	If m%DOB Set iv=..DOB If iv'="" Set rc=(..DOBIsValid(iv)) If ('rc) Set sc=$$EmbedErr^%occSystem(sc,rc,5802,"DOB",iv)
+	If m%DOD Set iv=..DOD If iv'="" Set rc=(..DODIsValid(iv)) If ('rc) Set sc=$$EmbedErr^%occSystem(sc,rc,5802,"DOD",iv)
+	If m%INS Set iv=..INS If iv'="" Set rc=(..INSIsValid(iv)) If ('rc) Set sc=$$EmbedErr^%occSystem(sc,rc,5802,"INS",iv)
+	Set iv=..IPP If iv="" Set rc=$$Error^%apiOBJ(5659,$classname()_"::IPP("_$this_",ID="_..%Id()_")"),sc=$select(+sc:rc,1:$$AppendStatus^%occSystem(sc,rc))
+	If m%IPP Set rc=(..IPPIsValid(iv)) If ('rc) Set sc=$$EmbedErr^%occSystem(sc,rc,5802,"IPP",iv)
+	If m%SSN Set iv=..SSN If iv'="" Set rc=(..SSNIsValid(iv)) If ('rc) Set sc=$$EmbedErr^%occSystem(sc,rc,5802,"SSN",iv)
+	If m%anonymat Set iv=..anonymat If iv'="" Set rc=(..anonymatIsValid(iv)) If ('rc) Set sc=$$EmbedErr^%occSystem(sc,rc,5802,"anonymat",iv)
+	If m%birthName Set iv=..birthName If iv'="" Set rc=(..birthNameIsValid(iv)) If ('rc) Set sc=$$EmbedErr^%occSystem(sc,rc,5802,"birthName",iv)
+	If m%createdAt Set iv=..createdAt If iv'="" Set rc=(..createdAtIsValid(iv)) If ('rc) Set sc=$$EmbedErr^%occSystem(sc,rc,5802,"createdAt",iv)
+	If m%email Set iv=..email If iv'="" Set rc=(..emailIsValid(iv)) If ('rc) Set sc=$$EmbedErr^%occSystem(sc,rc,5802,"email",iv)
+	If m%firstName Set iv=..firstName If iv'="" Set rc=(..firstNameIsValid(iv)) If ('rc) Set sc=$$EmbedErr^%occSystem(sc,rc,5802,"firstName",iv)
+	If m%isTemporary Set iv=..isTemporary If iv'="" Set rc=(..isTemporaryIsValid(iv)) If ('rc) Set sc=$$EmbedErr^%occSystem(sc,rc,5802,"isTemporary",iv)
+	If m%lastName Set iv=..lastName If iv'="" Set rc=(..lastNameIsValid(iv)) If ('rc) Set sc=$$EmbedErr^%occSystem(sc,rc,5802,"lastName",iv)
+	If m%maritalStatus Set iv=..maritalStatus If iv'="" Set rc=(..maritalStatusIsValid(iv)) If ('rc) Set sc=$$EmbedErr^%occSystem(sc,rc,5802,"maritalStatus",iv)
+	If m%mobilePhone Set iv=..mobilePhone If iv'="" Set rc=(..mobilePhoneIsValid(iv)) If ('rc) Set sc=$$EmbedErr^%occSystem(sc,rc,5802,"mobilePhone",iv)
+	If m%nationality Set iv=..nationality If iv'="" Set rc=(..nationalityIsValid(iv)) If ('rc) Set sc=$$EmbedErr^%occSystem(sc,rc,5802,"nationality",iv)
+	If m%otherPhone Set iv=..otherPhone If iv'="" Set rc=(..otherPhoneIsValid(iv)) If ('rc) Set sc=$$EmbedErr^%occSystem(sc,rc,5802,"otherPhone",iv)
+	If m%phone Set iv=..phone If iv'="" Set rc=(..phoneIsValid(iv)) If ('rc) Set sc=$$EmbedErr^%occSystem(sc,rc,5802,"phone",iv)
+	If m%professionalCategory Set iv=..professionalCategory If iv'="" Set rc=(..professionalCategoryIsValid(iv)) If ('rc) Set sc=$$EmbedErr^%occSystem(sc,rc,5802,"professionalCategory",iv)
+	If m%sex Set iv=..sex If iv'="" Set rc=(..sexIsValid(iv)) If ('rc) Set sc=$$EmbedErr^%occSystem(sc,rc,5802,"sex",iv)
+	If m%status Set iv=..status If iv'="" Set rc=(..statusIsValid(iv)) If ('rc) Set sc=$$EmbedErr^%occSystem(sc,rc,5802,"status",iv)
+	If m%updatedAt Set iv=..updatedAt If iv'="" Set rc=(..updatedAtIsValid(iv)) If ('rc) Set sc=$$EmbedErr^%occSystem(sc,rc,5802,"updatedAt",iv)
+	Quit sc }
+zPopulate(count=10,verbose=0,DeferIndices=1,objects=0,tune=1,deterministic=0) methodimpl
+	New errcnt,i,id,keepobjects,obj,rss1,save,saved
+	Set saved=0,keepobjects=0,errcnt=0
+	Do $ZU(165,0,$S(deterministic:481516,1:$RANDOM(99999999)))
+	If objects Set keepobjects=1,objects=0
+	If DeferIndices Do ..%SortBegin("",1)
+	Kill ^||%Populate
+	d ##class(%Library.PopulateUtils).BuildReferenceSample("data.users",.rss1)
+	For i=1:1:count Do  if errcnt>1000 write:verbose !,"over 1,000 errors encountered with no successful save - exiting" quit
+	. Set obj=##class(data.patient).%New()
+	. Set obj.DOB=##class(%Library.PopulateUtils).Date(,)
+	. Set obj.DOD=##class(%Library.PopulateUtils).Date(,)
+	. Set obj.INS=##class(%Library.PopulateUtils).String(50)
+	. Set obj.IPP=##class(%Library.PopulateUtils).String(20)
+	. Set obj.SSN=##class(%Library.PopulateUtils).SSN()
+	. Set obj.anonymat=##class(%Library.PopulateUtils).String(50)
+	. Set obj.birthName=##class(%Library.PopulateUtils).String(250)
+	. Do obj.birthPlaceSetObject(##class(data.address).PopulateSerial())
+	. Set id=##class(%Library.PopulateUtils).ArrayElement(.rss1) If id'="",##class(data.users).%ExistsId(id) Do obj.createdBySetObjectId(id)
+	. Set obj.email=##class(%Library.PopulateUtils).String(5)_"@example.com"
+	. Set obj.firstName=##class(%Library.PopulateUtils).String(250)
+	. Do obj.homeAddressSetObject(##class(data.address).PopulateSerial())
+	. Set obj.lastName=##class(%Library.PopulateUtils).String(250)
+	. Set obj.maritalStatus=##class(%Library.PopulateUtils).ValueList(",C,P,D,V,U,A,M,S")
+	. Set obj.mobilePhone=##class(%Library.PopulateUtils).String(20)
+	. Set obj.nationality=##class(%Library.PopulateUtils).String(50)
+	. Set obj.otherPhone=##class(%Library.PopulateUtils).String(20)
+	. Set obj.phone=##class(%Library.PopulateUtils).USPhone()
+	. Set obj.professionalCategory=##class(%Library.PopulateUtils).String(250)
+	. Set obj.sex=##class(%Library.PopulateUtils).ValueList(",1,2,3")
+	. Set obj.status=##class(%Library.PopulateUtils).ValueList(",qualified,unqualified,deleted")
+	. Set obj.updatedAt=##class(%Library.PopulateUtils).TimeStamp("","")
+	. If 'keepobjects Do
+	. . Set save=obj.%Save()
+	. . If (''save) Set saved=saved+1,errcnt=0 If verbose Write !,"Object saved...",saved
+	. . If ('save) set errcnt=errcnt+1 if verbose Do DisplayError^%apiOBJ(save)
+	. If keepobjects Set objects($Increment(objects))=obj
+	. Set obj=""
+	Kill ^||%Populate
+	If DeferIndices Do ..%SortEnd(,,1)
+	If tune Do TuneTable^%apiSQL("data.patient",1,verbose,.%msg,1)
+	Quit saved
+zXMLDTD(top,format,input,dtdlist) methodimpl
+ Quit ##class(%XML.Implementation).XMLDTD("data.patient",.top,.format,.input,.dtdlist)
+zXMLExportInternal() methodimpl
+ New tag,summary,attrsVal,savelocal,aval,k,tmpPrefix,prefixDepth,hasNoContent,hasElement,topAttrs,beginprefix,endprefix,savexsiAttrs,initialxsiAttrs,initlist,initialCR,inlineFlag,popAtEnd,saveTopPrefix,saveTypesPrefix,saveAttrsPrefix,saveUsePrefix,initlist
+ Set $ztrap="XMLExportInternalTrap",popAtEnd=0
+ Set summary=summaryArg,initialxsiAttrs=xsiAttrs
+ If group Quit $$Error^%apiOBJ(6386,"data.patient")
+ If indentFlag Set initialCR=($extract(currentIndent,1,2)=$c(13,10))
+ Set id=createId
+ Set temp=""
+ If id'="" {
+   If $piece($get(idlist(+$this)),",",2)'="" Quit 1
+   Set idlist(+$this)=id_",1"
+ }
+ If encoded Set initlist=$lb($get(oreflist),inlineFlagArg),oreflist=1,inlineFlag=inlineFlagArg
+ If 'nocycle,('encoded||inlineFlag) {
+   If $data(oreflist($this)) Quit $$Error^%apiOBJ(6296,"data.patient")
+   Set oreflist($this)=""
+ }
+ Set tag=$get(topArg)
+ Set tmpi=(($get(typeAttr)'="")&&(typeAttr'="data.patient"))
+ If $IsObject(namespaces) {
+     Set popAtEnd=1,saveTopPrefix=topPrefix,saveTypesPrefix=typesPrefix,saveAttrsPrefix=attrsPrefix,saveUsePrefix=usePrefix
+     Set sc=namespaces.PushNodeForExport("",$get(local,0),(encoded||tmpi),"",,.topPrefix,.topAttrs,.typesPrefix,.attrsPrefix,.usePrefix)
+     If 'sc Quit sc
+   Set beginprefix=$select(namespaces.ElementQualified&&usePrefix:typesPrefix,1:"")
+   If topAttrs'="" Set temp=temp_" "_topAttrs
+   If tag="" Set tag="patient"
+   Set xsitype=namespaces.OutputTypeAttribute
+ } Else {
+   Set saveTopPrefix=topPrefix,saveTypesPrefix=typesPrefix,saveAttrsPrefix=attrsPrefix,saveUsePrefix=usePrefix
+   Set typesPrefix=namespaces If (typesPrefix'=""),($extract(typesPrefix,*)'=":") Set typesPrefix=typesPrefix_":"
+   If 'encoded Set namespaces=""
+   Set (topPrefix,attrsPrefix,topAttrs,beginprefix)=""
+   If tag="" Set tag=typesPrefix_"patient"
+   Set xsitype=0
+ }
+ Set local=+$get(local),savelocal=local
+ Set endprefix="</"_beginprefix,beginprefix="<"_beginprefix
+ If tmpi Set temp=temp_" "_xsiPrefix_"type="""_typesPrefix_"patient"""_xsiAttrs,xsiAttrs=""
+   If id'="" Set temp=" "_$select($get(soap12):soapPrefix_"id",1:"id")_"=""id"_id_""""_temp
+ If encoded Set temp=temp_xsiAttrs,xsiAttrs=""
+ If indentFlag Set %xmlmsg=currentIndent if $data(%xmlBlock) { Do xeWrite^%occXMLInternal } else { write %xmlmsg } Set currentIndent=$select(initialCR:"",1:$c(13,10))_currentIndent_indentChars
+ If tag[":" Set topPrefix=$piece(tag,":"),tag=$piece(tag,":",2)  If topPrefix'="" Set topPrefix=topPrefix_":"
+ Set %xmlmsg="<"_topPrefix_tag_temp if $data(%xmlBlock) { Do xeWrite^%occXMLInternal } else { write %xmlmsg }
+ Set attrsVal=attrsArg,attrsArg="" Set %xmlmsg=attrsVal if $data(%xmlBlock) { Do xeWrite^%occXMLInternal } else { write %xmlmsg }
+ Set %xmlmsg=">" if $data(%xmlBlock) { Do xeWrite^%occXMLInternal } else { write %xmlmsg }
+ Set val=..IPP
+ If val'="" {
+   Set %xmlmsg=currentIndent_beginprefix_"IPP"_$select(xsitype:" "_xsiPrefix_"type="""_schemaPrefix_"string""",1:"")_">"_$select(val=$c(0):"",1:$select((val["<")||(val[">")||(val["&"):"<![CDATA["_$replace(val,"]]>","]]]]><![CDATA[>")_"]]>",1:val))_endprefix_"IPP>" if $data(%xmlBlock) { Do xeWrite^%occXMLInternal } else { write %xmlmsg }
+ }
+ Set val=..lastName
+ If val'="" {
+   Set %xmlmsg=currentIndent_beginprefix_"lastName"_$select(xsitype:" "_xsiPrefix_"type="""_schemaPrefix_"string""",1:"")_">"_$select(val=$c(0):"",1:$select((val["<")||(val[">")||(val["&"):"<![CDATA["_$replace(val,"]]>","]]]]><![CDATA[>")_"]]>",1:val))_endprefix_"lastName>" if $data(%xmlBlock) { Do xeWrite^%occXMLInternal } else { write %xmlmsg }
+ }
+ Set val=..birthName
+ If val'="" {
+   Set %xmlmsg=currentIndent_beginprefix_"birthName"_$select(xsitype:" "_xsiPrefix_"type="""_schemaPrefix_"string""",1:"")_">"_$select(val=$c(0):"",1:$select((val["<")||(val[">")||(val["&"):"<![CDATA["_$replace(val,"]]>","]]]]><![CDATA[>")_"]]>",1:val))_endprefix_"birthName>" if $data(%xmlBlock) { Do xeWrite^%occXMLInternal } else { write %xmlmsg }
+ }
+ Set val=..firstName
+ If val'="" {
+   Set %xmlmsg=currentIndent_beginprefix_"firstName"_$select(xsitype:" "_xsiPrefix_"type="""_schemaPrefix_"string""",1:"")_">"_$select(val=$c(0):"",1:$select((val["<")||(val[">")||(val["&"):"<![CDATA["_$replace(val,"]]>","]]]]><![CDATA[>")_"]]>",1:val))_endprefix_"firstName>" if $data(%xmlBlock) { Do xeWrite^%occXMLInternal } else { write %xmlmsg }
+ }
+ Set val=..email
+ If val'="" {
+   Set %xmlmsg=currentIndent_beginprefix_"email"_$select(xsitype:" "_xsiPrefix_"type="""_schemaPrefix_"string""",1:"")_">"_$select(val=$c(0):"",1:$select((val["<")||(val[">")||(val["&"):"<![CDATA["_$replace(val,"]]>","]]]]><![CDATA[>")_"]]>",1:val))_endprefix_"email>" if $data(%xmlBlock) { Do xeWrite^%occXMLInternal } else { write %xmlmsg }
+ }
+ Set val=..mobilePhone
+ If val'="" {
+   Set %xmlmsg=currentIndent_beginprefix_"mobilePhone"_$select(xsitype:" "_xsiPrefix_"type="""_schemaPrefix_"string""",1:"")_">"_$select(val=$c(0):"",1:$select((val["<")||(val[">")||(val["&"):"<![CDATA["_$replace(val,"]]>","]]]]><![CDATA[>")_"]]>",1:val))_endprefix_"mobilePhone>" if $data(%xmlBlock) { Do xeWrite^%occXMLInternal } else { write %xmlmsg }
+ }
+ Set val=..phone
+ If val'="" {
+   Set %xmlmsg=currentIndent_beginprefix_"phone"_$select(xsitype:" "_xsiPrefix_"type="""_schemaPrefix_"string""",1:"")_">"_$select(val=$c(0):"",1:$select((val["<")||(val[">")||(val["&"):"<![CDATA["_$replace(val,"]]>","]]]]><![CDATA[>")_"]]>",1:val))_endprefix_"phone>" if $data(%xmlBlock) { Do xeWrite^%occXMLInternal } else { write %xmlmsg }
+ }
+ Set val=..otherPhone
+ If val'="" {
+   Set %xmlmsg=currentIndent_beginprefix_"otherPhone"_$select(xsitype:" "_xsiPrefix_"type="""_schemaPrefix_"string""",1:"")_">"_$select(val=$c(0):"",1:$select((val["<")||(val[">")||(val["&"):"<![CDATA["_$replace(val,"]]>","]]]]><![CDATA[>")_"]]>",1:val))_endprefix_"otherPhone>" if $data(%xmlBlock) { Do xeWrite^%occXMLInternal } else { write %xmlmsg }
+ }
+ Set val=..sex
+ If val'="" {
+   Set %xmlmsg=currentIndent_beginprefix_"sex"_$select(xsitype:" "_xsiPrefix_"type="""_schemaPrefix_"long""",1:"")_">"_val_endprefix_"sex>" if $data(%xmlBlock) { Do xeWrite^%occXMLInternal } else { write %xmlmsg }
+ }
+ Set val=..DOB
+ If val'="" {
+   Set %xmlmsg=currentIndent_beginprefix_"DOB"_$select(xsitype:" "_xsiPrefix_"type="""_schemaPrefix_"date""",1:"")_">"_$select(val="":"",1:$zdate(val,3,,,,,-672045))_endprefix_"DOB>" if $data(%xmlBlock) { Do xeWrite^%occXMLInternal } else { write %xmlmsg }
+ }
+ Set val=..homeAddress
+ If 'val.XMLIsObjectEmpty(ignoreNull) {
+   Set topArg="homeAddress",summaryArg=1,group=0,createId="",typeAttr=$select(encoded||xsitype:"*",1:"data.address"),local=1,savexsiAttrs=xsiAttrs
+   Set sc=val.XMLExportInternal() Goto:'sc XMLExportExit Set xsiAttrs=savexsiAttrs
+ }
+ Set val=..nationality
+ If val'="" {
+   Set %xmlmsg=currentIndent_beginprefix_"nationality"_$select(xsitype:" "_xsiPrefix_"type="""_schemaPrefix_"string""",1:"")_">"_$select(val=$c(0):"",1:$select((val["<")||(val[">")||(val["&"):"<![CDATA["_$replace(val,"]]>","]]]]><![CDATA[>")_"]]>",1:val))_endprefix_"nationality>" if $data(%xmlBlock) { Do xeWrite^%occXMLInternal } else { write %xmlmsg }
+ }
+ Set val=..birthPlace
+ If 'val.XMLIsObjectEmpty(ignoreNull) {
+   Set topArg="birthPlace",summaryArg=1,group=0,createId="",typeAttr=$select(encoded||xsitype:"*",1:"data.address"),local=1,savexsiAttrs=xsiAttrs
+   Set sc=val.XMLExportInternal() Goto:'sc XMLExportExit Set xsiAttrs=savexsiAttrs
+ }
+ Set val=..SSN
+ If val'="" {
+   Set %xmlmsg=currentIndent_beginprefix_"SSN"_$select(xsitype:" "_xsiPrefix_"type="""_schemaPrefix_"string""",1:"")_">"_$select(val=$c(0):"",1:$select((val["<")||(val[">")||(val["&"):"<![CDATA["_$replace(val,"]]>","]]]]><![CDATA[>")_"]]>",1:val))_endprefix_"SSN>" if $data(%xmlBlock) { Do xeWrite^%occXMLInternal } else { write %xmlmsg }
+ }
+ Set val=..INS
+ If val'="" {
+   Set %xmlmsg=currentIndent_beginprefix_"INS"_$select(xsitype:" "_xsiPrefix_"type="""_schemaPrefix_"string""",1:"")_">"_$select(val=$c(0):"",1:$select((val["<")||(val[">")||(val["&"):"<![CDATA["_$replace(val,"]]>","]]]]><![CDATA[>")_"]]>",1:val))_endprefix_"INS>" if $data(%xmlBlock) { Do xeWrite^%occXMLInternal } else { write %xmlmsg }
+ }
+ Set val=..status
+ If val'="" {
+   Set %xmlmsg=currentIndent_beginprefix_"status"_$select(xsitype:" "_xsiPrefix_"type="""_schemaPrefix_"string""",1:"")_">"_$select(val=$c(0):"",1:$select((val["<")||(val[">")||(val["&"):"<![CDATA["_$replace(val,"]]>","]]]]><![CDATA[>")_"]]>",1:val))_endprefix_"status>" if $data(%xmlBlock) { Do xeWrite^%occXMLInternal } else { write %xmlmsg }
+ }
+ Set val=..createdAt
+ If val'="" {
+   Set %xmlmsg=currentIndent_beginprefix_"createdAt"_$select(xsitype:" "_xsiPrefix_"type="""_schemaPrefix_"dateTime""",1:"")_">"_$select(val="":"",1:$translate(val," ","T")_"Z")_endprefix_"createdAt>" if $data(%xmlBlock) { Do xeWrite^%occXMLInternal } else { write %xmlmsg }
+ }
+ Set val=..updatedAt
+ If val'="" {
+   Set %xmlmsg=currentIndent_beginprefix_"updatedAt"_$select(xsitype:" "_xsiPrefix_"type="""_schemaPrefix_"dateTime""",1:"")_">"_$select(val="":"",1:$translate(val," ","T")_"Z")_endprefix_"updatedAt>" if $data(%xmlBlock) { Do xeWrite^%occXMLInternal } else { write %xmlmsg }
+ }
+ Set val=..isTemporary
+ If val'="" {
+   Set %xmlmsg=currentIndent_beginprefix_"isTemporary"_$select(xsitype:" "_xsiPrefix_"type="""_schemaPrefix_"boolean""",1:"")_">"_$s(val:"true",1:"false")_endprefix_"isTemporary>" if $data(%xmlBlock) { Do xeWrite^%occXMLInternal } else { write %xmlmsg }
+ }
+ Set val=..anonymat
+ If val'="" {
+   Set %xmlmsg=currentIndent_beginprefix_"anonymat"_$select(xsitype:" "_xsiPrefix_"type="""_schemaPrefix_"string""",1:"")_">"_$select(val=$c(0):"",1:$select((val["<")||(val[">")||(val["&"):"<![CDATA["_$replace(val,"]]>","]]]]><![CDATA[>")_"]]>",1:val))_endprefix_"anonymat>" if $data(%xmlBlock) { Do xeWrite^%occXMLInternal } else { write %xmlmsg }
+ }
+ Set val=..maritalStatus
+ If val'="" {
+   Set %xmlmsg=currentIndent_beginprefix_"maritalStatus"_$select(xsitype:" "_xsiPrefix_"type="""_schemaPrefix_"string""",1:"")_">"_$select(val=$c(0):"",1:$select((val["<")||(val[">")||(val["&"):"<![CDATA["_$replace(val,"]]>","]]]]><![CDATA[>")_"]]>",1:val))_endprefix_"maritalStatus>" if $data(%xmlBlock) { Do xeWrite^%occXMLInternal } else { write %xmlmsg }
+ }
+ Set val=..professionalCategory
+ If val'="" {
+   Set %xmlmsg=currentIndent_beginprefix_"professionalCategory"_$select(xsitype:" "_xsiPrefix_"type="""_schemaPrefix_"string""",1:"")_">"_$select(val=$c(0):"",1:$select((val["<")||(val[">")||(val["&"):"<![CDATA["_$replace(val,"]]>","]]]]><![CDATA[>")_"]]>",1:val))_endprefix_"professionalCategory>" if $data(%xmlBlock) { Do xeWrite^%occXMLInternal } else { write %xmlmsg }
+ }
+ Set val=..DOD
+ If val'="" {
+   Set %xmlmsg=currentIndent_beginprefix_"DOD"_$select(xsitype:" "_xsiPrefix_"type="""_schemaPrefix_"date""",1:"")_">"_$select(val="":"",1:$zdate(val,3,,,,,-672045))_endprefix_"DOD>" if $data(%xmlBlock) { Do xeWrite^%occXMLInternal } else { write %xmlmsg }
+ }
+ Set val=..createdBy
+ If $IsObject(val) , deepFlag {
+   Set id=""
+   If encoded,'inlineFlag {
+     Set temp=$select($parameter("data.users","XMLSUMMARY")'="":-1,1:1)
+     Set id=+$get(idlist(temp*val))
+     If 'soap12 , (id=0) Set id=$increment(idlist),oreflist(temp*id)=val,idlist(temp*val)=id
+   }
+   If +id'=0 {
+     Set %xmlmsg=currentIndent_beginprefix_"createdBy "_$select(soap12:soapPrefix_"ref=""",1:"href=""#")_"id"_id_""" />" if $data(%xmlBlock) { Do xeWrite^%occXMLInternal } else { write %xmlmsg }
+   } Else { if id=0 Set id=$increment(idlist)
+     Set topArg="createdBy",summaryArg=1,group=0,createId=$get(id),typeAttr=$select(encoded||xsitype:"*",1:"data.users"),local=1,savexsiAttrs=xsiAttrs
+     Set sc=val.XMLExportInternal() Goto:'sc XMLExportExit Set xsiAttrs=savexsiAttrs
+   }
+ }
+ If indentFlag { Set currentIndent=$extract(currentIndent,1,*-$length(indentChars)) Set %xmlmsg=currentIndent if $data(%xmlBlock) { Do xeWrite^%occXMLInternal } else { write %xmlmsg }}
+ Set %xmlmsg="</"_topPrefix_tag_">"
+ if $data(%xmlBlock) { Do xeWrite^%occXMLInternal } else { write %xmlmsg } If indentFlag,'initialCR if $data(%xmlBlock) { Set %xmlmsg="" Do xeWriteLine^%occXMLInternal } else { write ! } Set $extract(currentIndent,1,2)=""
+ If '$IsObject(namespaces) || (popAtEnd=1) Set topPrefix=saveTopPrefix,typesPrefix=saveTypesPrefix,attrsPrefix=saveAttrsPrefix,usePrefix=saveUsePrefix
+ If popAtEnd Do namespaces.PopNode()
+ If encoded Set oreflist=$list(initlist),inlineFlag=$list(initlist,2)
+ If 'encoded||inlineFlag {
+   If 'nocycle Kill oreflist($this)
+ } ElseIf $get(oreflist)'=1 {
+   Set oreflist=1
+   Set id=$order(oreflist(""))
+   While id'="" {
+     Set val=oreflist(id)
+     Kill oreflist(id)
+     Set group=0,createId=$zabs(id),typeAttr="*",local=savelocal,xsiAttrs=initialxsiAttrs
+     If $classname(val)="data.patient" {
+       Set attrsArg=attrsVal
+       Set topArg=tag,summaryArg=0
+       Set sc=val.XMLExportInternal()
+     } Else {
+       Set topArg="",summaryArg=(id<0)
+       Set sc=val.XMLExportInternal()
+     }
+     If 'sc Quit
+     Set id=$order(oreflist(""))
+   }
+   Kill oreflist
+ }
+ Quit sc
+XMLExportInternalTrap Set $ztrap=""
+ If $data(val) , $IsObject(val) , ($piece($ze,">",1)="<METHOD DOES NOT EXIST") {
+   Set sc=$$Error^%apiOBJ(6249,$classname(val))
+ } Else {
+   Set sc=$$Error^%apiOBJ(5002,$ze)
+ }
+XMLExportExit 
+ If '$IsObject(namespaces) || (popAtEnd=1) Set topPrefix=saveTopPrefix,typesPrefix=saveTypesPrefix,attrsPrefix=saveAttrsPrefix,usePrefix=saveUsePrefix
+ If popAtEnd Do namespaces.PopNode()
+ Quit sc
+zXMLGetSchemaImports(imports,classes) methodimpl
+ Quit ##class(%XML.Implementation).XMLGetSchemaImports("data.patient",.imports,.classes)
+zXMLImportAttributes() methodimpl
+ ;
+ Quit 1
+XMLImportAttrErr Quit $$Error^%apiOBJ(6260,ref,$get(@(tree)@("d",$zlascii(attributeList(ref),13))),@(tree)@("d",$zlascii(nodelist,9))_$$XMLImportAttrLocation(nodelist))
+XMLImportFixedAttrErr Quit $$Error^%apiOBJ(6320,ref,$get(@(tree)@("d",$zlascii(attributeList(ref),13))),@(tree)@("d",$zlascii(nodelist,9))_$$XMLImportAttrLocation(nodelist))
+XMLImportAttrLocation(nodelist) new msg,loc
+ Set loc=$lb($zlascii(nodelist,21),$zlascii(nodelist,25))
+ If loc="" Quit ""
+ Set msg=$get(^%qMsg("%ObjectErrors",$s(""'="":$zcvt("","L"),1:$s($mvv(58)="":"en",1:$mvv(58))),"XMLImportLocation")," (%1,%2)")
+ Quit $$FormatText^%occMessages(msg,$listget(loc,1),$listget(loc,2))
+zXMLImportInternal() methodimpl
+ New child,childlist,node,nodelist,inner,innerlist,data,encodedArray,key,nsIndex,savechild,savechildlist,saveinner,saveinnnerlist,exists
+ Set $ztrap="XMLImportInternalTrap"
+ Set encoded=$case($piece(fmt,",",1),"":0,"literal":0,"encoded":1,"encoded12":1,:"")
+ If encoded="" Quit $$Error^%apiOBJ(6231,fmt)
+ Set nsIndex=$select($get(namespace)="":"",1:$get(@(tree)@("N",namespace)))
+ Set node=nodeArg,nodelist=nodeArgChildlist
+ If tag'=@(tree)@("d",$zlascii(nodelist,9)) Set inner=node Goto XMLImportMalformed
+ If bareProjection Quit $$Error^%apiOBJ(6386,"data.patient")
+ If encoded {
+   Do XMLImportAttrnode() If $data(attributeList("id")) Set idlist(node)=$this
+ }
+ If $zboolean(+($zlascii(nodelist,13)#16),+1,1) Quit 1
+ Set sc=$$XMLImportElements()
+ If $get(checkRequired),(''sc) { Set nodelist=""
+   If '$data(exists("IPP")) Set nodelist=nodelist_"IPP, "
+   If nodelist'="" Set sc=$$Error^%apiOBJ(6318,$extract(nodelist,1,*-2))
+ }
+XMLImportExit Quit sc
+XMLImportElements() ;
+XMLLOOP1 Set descriptor=$zlascii(nodelist,$zwascii(nodelist,17)) Set child=($zlascii(@(tree)@($piece(node,",",1)),$piece(node,",",2))\16)_","_$zwascii(nodelist,17) If (descriptor#16)=3 { If (descriptor\16)'=0 { Set child=##class(%XML.ImportHandler).NextChild(tree,node,.nodelist,child,.descriptor) } Else { Set child="" }} For { Quit:child=""  Quit:(descriptor#16)'=2  Set descriptor=$piece(child,",",2)+4 Set child=$piece(child,",",1)_","_descriptor Set descriptor=$zlascii(nodelist,descriptor) If (descriptor#16)=3 { If (descriptor\16)'=0 { Set child=##class(%XML.ImportHandler).NextChild(tree,node,.nodelist,child,.descriptor) } Else {Set child="" }} } Goto XMLLOOP2
+XMLLOOP For  { Set descriptor=$piece(child,",",2)+4 Set child=$piece(child,",",1)_","_descriptor Set descriptor=$zlascii(nodelist,descriptor) If (descriptor#16)=3 { If (descriptor\16)'=0 { Set child=##class(%XML.ImportHandler).NextChild(tree,node,.nodelist,child,.descriptor) } Else {Set child="" }} Quit:child=""  Quit:(descriptor#16)'=2  }
+XMLLOOP2 If child="" Quit sc
+ If (descriptor#16)'=0 Set inner=child Goto XMLImportMalformedNoTag
+ Set childlist=@(tree)@((descriptor\16))
+ Set tag=@(tree)@("d",$zlascii(childlist,9))
+ If tag="IPP" {
+   If ($get(namespace)="")||$case($zwascii(childlist,19),0:1,nsIndex:1,:0) {
+   Set exists("IPP")=1
+   If encoded Set savechild=child,savechildlist=childlist
+   If encoded,$$XMLImportIdChild() {
+     Set data=idlist(child)
+   } Else { Goto:'sc XMLImportExit
+     If $zboolean(+($zlascii(childlist,13)#16),+1,1) { Set data=""
+     } Else {
+             If (($length(childlist)-$zwascii(childlist,17)-3)\4)>1 {
+               Set data="" If '##class(%XML.ImportHandler).SerializeNode(tree,child,0,0,.data,,,childlist) Goto XMLImportErrchild
+             } Else { Set descriptor=$zlascii(childlist,$zwascii(childlist,17)) Set data=($zlascii(@(tree)@($piece(child,",",1)),$piece(child,",",2))\16)_","_$zwascii(childlist,17) If (descriptor#16)=3 { If (descriptor\16)'=0 { Set data=##class(%XML.ImportHandler).NextChild(tree,child,.childlist,data,.descriptor) } Else { Set data="" }}
+               If data'="" { Goto:(descriptor#16)=0 XMLImportErrchild Set data=@(tree)@("d",(descriptor\16)) }}
+             If data="" Set data=$c(0)
+             If data'="" Goto:('$s(($l(data)'>20):1,1:$$Error^%apiOBJ(7201,data,20))) XMLImportErrchild
+     }
+     If encoded Do XMLImportAttrchild() If $data(attributeList("id")) Set idlist(child)=data
+   }
+   If encoded Set child=savechild,childlist=savechildlist
+   Set ..IPP=data
+   Goto XMLLOOP } }
+ If tag="lastName" {
+   If ($get(namespace)="")||$case($zwascii(childlist,19),0:1,nsIndex:1,:0) {
+   If encoded Set savechild=child,savechildlist=childlist
+   If encoded,$$XMLImportIdChild() {
+     Set data=idlist(child)
+   } Else { Goto:'sc XMLImportExit
+     If $zboolean(+($zlascii(childlist,13)#16),+1,1) { Set data=""
+     } Else {
+             If (($length(childlist)-$zwascii(childlist,17)-3)\4)>1 {
+               Set data="" If '##class(%XML.ImportHandler).SerializeNode(tree,child,0,0,.data,,,childlist) Goto XMLImportErrchild
+             } Else { Set descriptor=$zlascii(childlist,$zwascii(childlist,17)) Set data=($zlascii(@(tree)@($piece(child,",",1)),$piece(child,",",2))\16)_","_$zwascii(childlist,17) If (descriptor#16)=3 { If (descriptor\16)'=0 { Set data=##class(%XML.ImportHandler).NextChild(tree,child,.childlist,data,.descriptor) } Else { Set data="" }}
+               If data'="" { Goto:(descriptor#16)=0 XMLImportErrchild Set data=@(tree)@("d",(descriptor\16)) }}
+             If data="" Set data=$c(0)
+             If data'="" Goto:('$s(($l(data)'>250):1,1:$$Error^%apiOBJ(7201,data,250))) XMLImportErrchild
+     }
+     If encoded Do XMLImportAttrchild() If $data(attributeList("id")) Set idlist(child)=data
+   }
+   If encoded Set child=savechild,childlist=savechildlist
+   Set ..lastName=data
+   Goto XMLLOOP } }
+ If tag="birthName" {
+   If ($get(namespace)="")||$case($zwascii(childlist,19),0:1,nsIndex:1,:0) {
+   If encoded Set savechild=child,savechildlist=childlist
+   If encoded,$$XMLImportIdChild() {
+     Set data=idlist(child)
+   } Else { Goto:'sc XMLImportExit
+     If $zboolean(+($zlascii(childlist,13)#16),+1,1) { Set data=""
+     } Else {
+             If (($length(childlist)-$zwascii(childlist,17)-3)\4)>1 {
+               Set data="" If '##class(%XML.ImportHandler).SerializeNode(tree,child,0,0,.data,,,childlist) Goto XMLImportErrchild
+             } Else { Set descriptor=$zlascii(childlist,$zwascii(childlist,17)) Set data=($zlascii(@(tree)@($piece(child,",",1)),$piece(child,",",2))\16)_","_$zwascii(childlist,17) If (descriptor#16)=3 { If (descriptor\16)'=0 { Set data=##class(%XML.ImportHandler).NextChild(tree,child,.childlist,data,.descriptor) } Else { Set data="" }}
+               If data'="" { Goto:(descriptor#16)=0 XMLImportErrchild Set data=@(tree)@("d",(descriptor\16)) }}
+             If data="" Set data=$c(0)
+             If data'="" Goto:('$s(($l(data)'>250):1,1:$$Error^%apiOBJ(7201,data,250))) XMLImportErrchild
+     }
+     If encoded Do XMLImportAttrchild() If $data(attributeList("id")) Set idlist(child)=data
+   }
+   If encoded Set child=savechild,childlist=savechildlist
+   Set ..birthName=data
+   Goto XMLLOOP } }
+ If tag="firstName" {
+   If ($get(namespace)="")||$case($zwascii(childlist,19),0:1,nsIndex:1,:0) {
+   If encoded Set savechild=child,savechildlist=childlist
+   If encoded,$$XMLImportIdChild() {
+     Set data=idlist(child)
+   } Else { Goto:'sc XMLImportExit
+     If $zboolean(+($zlascii(childlist,13)#16),+1,1) { Set data=""
+     } Else {
+             If (($length(childlist)-$zwascii(childlist,17)-3)\4)>1 {
+               Set data="" If '##class(%XML.ImportHandler).SerializeNode(tree,child,0,0,.data,,,childlist) Goto XMLImportErrchild
+             } Else { Set descriptor=$zlascii(childlist,$zwascii(childlist,17)) Set data=($zlascii(@(tree)@($piece(child,",",1)),$piece(child,",",2))\16)_","_$zwascii(childlist,17) If (descriptor#16)=3 { If (descriptor\16)'=0 { Set data=##class(%XML.ImportHandler).NextChild(tree,child,.childlist,data,.descriptor) } Else { Set data="" }}
+               If data'="" { Goto:(descriptor#16)=0 XMLImportErrchild Set data=@(tree)@("d",(descriptor\16)) }}
+             If data="" Set data=$c(0)
+             If data'="" Goto:('$s(($l(data)'>250):1,1:$$Error^%apiOBJ(7201,data,250))) XMLImportErrchild
+     }
+     If encoded Do XMLImportAttrchild() If $data(attributeList("id")) Set idlist(child)=data
+   }
+   If encoded Set child=savechild,childlist=savechildlist
+   Set ..firstName=data
+   Goto XMLLOOP } }
+ If tag="email" {
+   If ($get(namespace)="")||$case($zwascii(childlist,19),0:1,nsIndex:1,:0) {
+   If encoded Set savechild=child,savechildlist=childlist
+   If encoded,$$XMLImportIdChild() {
+     Set data=idlist(child)
+   } Else { Goto:'sc XMLImportExit
+     If $zboolean(+($zlascii(childlist,13)#16),+1,1) { Set data=""
+     } Else {
+             If (($length(childlist)-$zwascii(childlist,17)-3)\4)>1 {
+               Set data="" If '##class(%XML.ImportHandler).SerializeNode(tree,child,0,0,.data,,,childlist) Goto XMLImportErrchild
+             } Else { Set descriptor=$zlascii(childlist,$zwascii(childlist,17)) Set data=($zlascii(@(tree)@($piece(child,",",1)),$piece(child,",",2))\16)_","_$zwascii(childlist,17) If (descriptor#16)=3 { If (descriptor\16)'=0 { Set data=##class(%XML.ImportHandler).NextChild(tree,child,.childlist,data,.descriptor) } Else { Set data="" }}
+               If data'="" { Goto:(descriptor#16)=0 XMLImportErrchild Set data=@(tree)@("d",(descriptor\16)) }}
+             If data="" Set data=$c(0)
+             If data'="" Goto:('$s(($l(data)'>250)&&(data?1.(1AN,1".",1"-",1"_")1"@"1.(1AN,1"-")1"."1.(1AN,1"-")):1,$l(data)>250:$$Error^%apiOBJ(7201,data,250),1:$$Error^%apiOBJ(7209,data,"1.(1AN,1""."",1""-"",1""_"")1""@""1.(1AN,1""-"")1"".""1.(1AN,1""-"")"))) XMLImportErrchild
+     }
+     If encoded Do XMLImportAttrchild() If $data(attributeList("id")) Set idlist(child)=data
+   }
+   If encoded Set child=savechild,childlist=savechildlist
+   Set ..email=data
+   Goto XMLLOOP } }
+ If tag="mobilePhone" {
+   If ($get(namespace)="")||$case($zwascii(childlist,19),0:1,nsIndex:1,:0) {
+   If encoded Set savechild=child,savechildlist=childlist
+   If encoded,$$XMLImportIdChild() {
+     Set data=idlist(child)
+   } Else { Goto:'sc XMLImportExit
+     If $zboolean(+($zlascii(childlist,13)#16),+1,1) { Set data=""
+     } Else {
+             If (($length(childlist)-$zwascii(childlist,17)-3)\4)>1 {
+               Set data="" If '##class(%XML.ImportHandler).SerializeNode(tree,child,0,0,.data,,,childlist) Goto XMLImportErrchild
+             } Else { Set descriptor=$zlascii(childlist,$zwascii(childlist,17)) Set data=($zlascii(@(tree)@($piece(child,",",1)),$piece(child,",",2))\16)_","_$zwascii(childlist,17) If (descriptor#16)=3 { If (descriptor\16)'=0 { Set data=##class(%XML.ImportHandler).NextChild(tree,child,.childlist,data,.descriptor) } Else { Set data="" }}
+               If data'="" { Goto:(descriptor#16)=0 XMLImportErrchild Set data=@(tree)@("d",(descriptor\16)) }}
+             If data="" Set data=$c(0)
+             If data'="" Goto:('$s(($l(data)'>20):1,1:$$Error^%apiOBJ(7201,data,20))) XMLImportErrchild
+     }
+     If encoded Do XMLImportAttrchild() If $data(attributeList("id")) Set idlist(child)=data
+   }
+   If encoded Set child=savechild,childlist=savechildlist
+   Set ..mobilePhone=data
+   Goto XMLLOOP } }
+ If tag="phone" {
+   If ($get(namespace)="")||$case($zwascii(childlist,19),0:1,nsIndex:1,:0) {
+   If encoded Set savechild=child,savechildlist=childlist
+   If encoded,$$XMLImportIdChild() {
+     Set data=idlist(child)
+   } Else { Goto:'sc XMLImportExit
+     If $zboolean(+($zlascii(childlist,13)#16),+1,1) { Set data=""
+     } Else {
+             If (($length(childlist)-$zwascii(childlist,17)-3)\4)>1 {
+               Set data="" If '##class(%XML.ImportHandler).SerializeNode(tree,child,0,0,.data,,,childlist) Goto XMLImportErrchild
+             } Else { Set descriptor=$zlascii(childlist,$zwascii(childlist,17)) Set data=($zlascii(@(tree)@($piece(child,",",1)),$piece(child,",",2))\16)_","_$zwascii(childlist,17) If (descriptor#16)=3 { If (descriptor\16)'=0 { Set data=##class(%XML.ImportHandler).NextChild(tree,child,.childlist,data,.descriptor) } Else { Set data="" }}
+               If data'="" { Goto:(descriptor#16)=0 XMLImportErrchild Set data=@(tree)@("d",(descriptor\16)) }}
+             If data="" Set data=$c(0)
+             If data'="" Goto:('$s(($l(data)'>20):1,1:$$Error^%apiOBJ(7201,data,20))) XMLImportErrchild
+     }
+     If encoded Do XMLImportAttrchild() If $data(attributeList("id")) Set idlist(child)=data
+   }
+   If encoded Set child=savechild,childlist=savechildlist
+   Set ..phone=data
+   Goto XMLLOOP } }
+ If tag="otherPhone" {
+   If ($get(namespace)="")||$case($zwascii(childlist,19),0:1,nsIndex:1,:0) {
+   If encoded Set savechild=child,savechildlist=childlist
+   If encoded,$$XMLImportIdChild() {
+     Set data=idlist(child)
+   } Else { Goto:'sc XMLImportExit
+     If $zboolean(+($zlascii(childlist,13)#16),+1,1) { Set data=""
+     } Else {
+             If (($length(childlist)-$zwascii(childlist,17)-3)\4)>1 {
+               Set data="" If '##class(%XML.ImportHandler).SerializeNode(tree,child,0,0,.data,,,childlist) Goto XMLImportErrchild
+             } Else { Set descriptor=$zlascii(childlist,$zwascii(childlist,17)) Set data=($zlascii(@(tree)@($piece(child,",",1)),$piece(child,",",2))\16)_","_$zwascii(childlist,17) If (descriptor#16)=3 { If (descriptor\16)'=0 { Set data=##class(%XML.ImportHandler).NextChild(tree,child,.childlist,data,.descriptor) } Else { Set data="" }}
+               If data'="" { Goto:(descriptor#16)=0 XMLImportErrchild Set data=@(tree)@("d",(descriptor\16)) }}
+             If data="" Set data=$c(0)
+             If data'="" Goto:('$s(($l(data)'>20):1,1:$$Error^%apiOBJ(7201,data,20))) XMLImportErrchild
+     }
+     If encoded Do XMLImportAttrchild() If $data(attributeList("id")) Set idlist(child)=data
+   }
+   If encoded Set child=savechild,childlist=savechildlist
+   Set ..otherPhone=data
+   Goto XMLLOOP } }
+ If tag="sex" {
+   If ($get(namespace)="")||$case($zwascii(childlist,19),0:1,nsIndex:1,:0) {
+   If encoded Set savechild=child,savechildlist=childlist
+   If encoded,$$XMLImportIdChild() {
+     Set data=idlist(child)
+   } Else { Goto:'sc XMLImportExit
+     If $zboolean(+($zlascii(childlist,13)#16),+1,1) { Set data=""
+     } Else {
+             If (($length(childlist)-$zwascii(childlist,17)-3)\4)>1 {
+               Set data="" Goto XMLImportErrchild
+             } Else { Set descriptor=$zlascii(childlist,$zwascii(childlist,17)) Set data=($zlascii(@(tree)@($piece(child,",",1)),$piece(child,",",2))\16)_","_$zwascii(childlist,17) If (descriptor#16)=3 { If (descriptor\16)'=0 { Set data=##class(%XML.ImportHandler).NextChild(tree,child,.childlist,data,.descriptor) } Else { Set data="" }}
+               If data'="" { Goto:(descriptor#16)=0 XMLImportErrchild Set data=@(tree)@("d",(descriptor\16)) }}
+             Set data=$zstrip(data,"<>W",$c(13,10)) If data'="" Set data=$s($tr(data,"Ee(),.")'=data:"",1:$number(data,"I")) Goto:data="" XMLImportErrchild Goto:('$s(data'[","&&(",1,2,3,"[(","_data_",")):1,1:$$Error^%apiOBJ(7205,data,",1,2,3"))) XMLImportErrchild
+     }
+     If encoded Do XMLImportAttrchild() If $data(attributeList("id")) Set idlist(child)=data
+   }
+   If encoded Set child=savechild,childlist=savechildlist
+   Set ..sex=data
+   Goto XMLLOOP } }
+ If tag="DOB" {
+   If ($get(namespace)="")||$case($zwascii(childlist,19),0:1,nsIndex:1,:0) {
+   If encoded Set savechild=child,savechildlist=childlist
+   If encoded,$$XMLImportIdChild() {
+     Set data=idlist(child)
+   } Else { Goto:'sc XMLImportExit
+     If $zboolean(+($zlascii(childlist,13)#16),+1,1) { Set data=""
+     } Else {
+             If (($length(childlist)-$zwascii(childlist,17)-3)\4)>1 {
+               Set data="" Goto XMLImportErrchild
+             } Else { Set descriptor=$zlascii(childlist,$zwascii(childlist,17)) Set data=($zlascii(@(tree)@($piece(child,",",1)),$piece(child,",",2))\16)_","_$zwascii(childlist,17) If (descriptor#16)=3 { If (descriptor\16)'=0 { Set data=##class(%XML.ImportHandler).NextChild(tree,child,.childlist,data,.descriptor) } Else { Set data="" }}
+               If data'="" { Goto:(descriptor#16)=0 XMLImportErrchild Set data=@(tree)@("d",(descriptor\16)) }}
+             Set data=$zstrip(data,"<>W",$c(13,10)) If data'="" Set data=..DOBXSDToLogical(data) Goto:data="" XMLImportErrchild Goto:('$s($zu(115,13)&&(data=$c(0)):1,$isvalidnum(data,0,-672045,2980013):1,'$isvalidnum(data):$$Error^%apiOBJ(7207,data),data<-672045:$$Error^%apiOBJ(7204,data,-672045),1:$$Error^%apiOBJ(7203,data,2980013))) XMLImportErrchild
+     }
+     If encoded Do XMLImportAttrchild() If $data(attributeList("id")) Set idlist(child)=data
+   }
+   If encoded Set child=savechild,childlist=savechildlist
+   Set ..DOB=data
+   Goto XMLLOOP } }
+ If tag="homeAddress" {
+   If ($get(namespace)="")||$case($zwascii(childlist,19),0:1,nsIndex:1,:0) {
+   If encoded Set savechild=child,savechildlist=childlist
+   If encoded,$$XMLImportIdChild() {
+     Set data=idlist(child)
+   } Else { Goto:'sc XMLImportExit
+     Do XMLImportAttrchild()
+     Set class=$select(($zwascii($get(attributeList("type")),9)=1):$case($data(@(tree)@("d",$zlascii(attributeList("type"),13))),1:@(tree)@("d",$zlascii(attributeList("type"),13)),0:"",:##class(%XML.ImportHandler).GetAttribute(tree,attributeList("type"))),1:"")
+     If (class="") || (class="address") {
+       Set class="data.address"
+     } Else {
+       If $length(class,":")=2 Set class=$piece(class,":",2)
+       Set class=$get(^oddCOM("data.address",85,"s",class))_$get(^oddXML("data.address","s",class)) If class="" Set class=0
+       Set tmp=$get(@(tree)@("n",$zwascii(attributeList("type"),11)))
+       If (class=0)||(($listlength(class)>1)&&(tmp="")) Set class=$case($data(@(tree)@("d",$zlascii(attributeList("type"),13))),1:@(tree)@("d",$zlascii(attributeList("type"),13)),0:"",:##class(%XML.ImportHandler).GetAttribute(tree,attributeList("type"))) Goto XMLImportBadTypechild
+       If $listlength(class)>1 {
+         For tmpi=1:1:$listlength(class) {
+           If tmp=$parameter($list(class,tmpi),"NAMESPACE") Set class=$list(class,tmpi),tmpi=0 Quit
+         }
+         If tmpi Set class=$case($data(@(tree)@("d",$zlascii(attributeList("type"),13))),1:@(tree)@("d",$zlascii(attributeList("type"),13)),0:"",:##class(%XML.ImportHandler).GetAttribute(tree,attributeList("type"))) Goto XMLImportBadTypechild
+       } Else { Set class=$list(class) }
+     }
+     Set data=$classmethod(class,"XMLNew",handler,child,$this)
+     If $isobject(data) Set tag=@(tree)@("d",$zlascii(childlist,9)),nodeArg=child,nodeArgChildlist=childlist,bareProjection=0,summaryArg=1,keynameattr="",sc=data.XMLImportInternal() Goto:('sc) XMLImportExit
+     If encoded Do XMLImportAttrchild() If $data(attributeList("id")) Set idlist(child)=data
+   }
+   If encoded Set child=savechild,childlist=savechildlist
+   If data'="" Set ..homeAddress=data
+   Goto XMLLOOP } }
+ If tag="nationality" {
+   If ($get(namespace)="")||$case($zwascii(childlist,19),0:1,nsIndex:1,:0) {
+   If encoded Set savechild=child,savechildlist=childlist
+   If encoded,$$XMLImportIdChild() {
+     Set data=idlist(child)
+   } Else { Goto:'sc XMLImportExit
+     If $zboolean(+($zlascii(childlist,13)#16),+1,1) { Set data=""
+     } Else {
+             If (($length(childlist)-$zwascii(childlist,17)-3)\4)>1 {
+               Set data="" If '##class(%XML.ImportHandler).SerializeNode(tree,child,0,0,.data,,,childlist) Goto XMLImportErrchild
+             } Else { Set descriptor=$zlascii(childlist,$zwascii(childlist,17)) Set data=($zlascii(@(tree)@($piece(child,",",1)),$piece(child,",",2))\16)_","_$zwascii(childlist,17) If (descriptor#16)=3 { If (descriptor\16)'=0 { Set data=##class(%XML.ImportHandler).NextChild(tree,child,.childlist,data,.descriptor) } Else { Set data="" }}
+               If data'="" { Goto:(descriptor#16)=0 XMLImportErrchild Set data=@(tree)@("d",(descriptor\16)) }}
+             If data="" Set data=$c(0)
+             If data'="" Goto:('$s(($l(data)'>50):1,1:$$Error^%apiOBJ(7201,data,50))) XMLImportErrchild
+     }
+     If encoded Do XMLImportAttrchild() If $data(attributeList("id")) Set idlist(child)=data
+   }
+   If encoded Set child=savechild,childlist=savechildlist
+   Set ..nationality=data
+   Goto XMLLOOP } }
+ If tag="birthPlace" {
+   If ($get(namespace)="")||$case($zwascii(childlist,19),0:1,nsIndex:1,:0) {
+   If encoded Set savechild=child,savechildlist=childlist
+   If encoded,$$XMLImportIdChild() {
+     Set data=idlist(child)
+   } Else { Goto:'sc XMLImportExit
+     Do XMLImportAttrchild()
+     Set class=$select(($zwascii($get(attributeList("type")),9)=1):$case($data(@(tree)@("d",$zlascii(attributeList("type"),13))),1:@(tree)@("d",$zlascii(attributeList("type"),13)),0:"",:##class(%XML.ImportHandler).GetAttribute(tree,attributeList("type"))),1:"")
+     If (class="") || (class="address") {
+       Set class="data.address"
+     } Else {
+       If $length(class,":")=2 Set class=$piece(class,":",2)
+       Set class=$get(^oddCOM("data.address",85,"s",class))_$get(^oddXML("data.address","s",class)) If class="" Set class=0
+       Set tmp=$get(@(tree)@("n",$zwascii(attributeList("type"),11)))
+       If (class=0)||(($listlength(class)>1)&&(tmp="")) Set class=$case($data(@(tree)@("d",$zlascii(attributeList("type"),13))),1:@(tree)@("d",$zlascii(attributeList("type"),13)),0:"",:##class(%XML.ImportHandler).GetAttribute(tree,attributeList("type"))) Goto XMLImportBadTypechild
+       If $listlength(class)>1 {
+         For tmpi=1:1:$listlength(class) {
+           If tmp=$parameter($list(class,tmpi),"NAMESPACE") Set class=$list(class,tmpi),tmpi=0 Quit
+         }
+         If tmpi Set class=$case($data(@(tree)@("d",$zlascii(attributeList("type"),13))),1:@(tree)@("d",$zlascii(attributeList("type"),13)),0:"",:##class(%XML.ImportHandler).GetAttribute(tree,attributeList("type"))) Goto XMLImportBadTypechild
+       } Else { Set class=$list(class) }
+     }
+     Set data=$classmethod(class,"XMLNew",handler,child,$this)
+     If $isobject(data) Set tag=@(tree)@("d",$zlascii(childlist,9)),nodeArg=child,nodeArgChildlist=childlist,bareProjection=0,summaryArg=1,keynameattr="",sc=data.XMLImportInternal() Goto:('sc) XMLImportExit
+     If encoded Do XMLImportAttrchild() If $data(attributeList("id")) Set idlist(child)=data
+   }
+   If encoded Set child=savechild,childlist=savechildlist
+   If data'="" Set ..birthPlace=data
+   Goto XMLLOOP } }
+ If tag="SSN" {
+   If ($get(namespace)="")||$case($zwascii(childlist,19),0:1,nsIndex:1,:0) {
+   If encoded Set savechild=child,savechildlist=childlist
+   If encoded,$$XMLImportIdChild() {
+     Set data=idlist(child)
+   } Else { Goto:'sc XMLImportExit
+     If $zboolean(+($zlascii(childlist,13)#16),+1,1) { Set data=""
+     } Else {
+             If (($length(childlist)-$zwascii(childlist,17)-3)\4)>1 {
+               Set data="" If '##class(%XML.ImportHandler).SerializeNode(tree,child,0,0,.data,,,childlist) Goto XMLImportErrchild
+             } Else { Set descriptor=$zlascii(childlist,$zwascii(childlist,17)) Set data=($zlascii(@(tree)@($piece(child,",",1)),$piece(child,",",2))\16)_","_$zwascii(childlist,17) If (descriptor#16)=3 { If (descriptor\16)'=0 { Set data=##class(%XML.ImportHandler).NextChild(tree,child,.childlist,data,.descriptor) } Else { Set data="" }}
+               If data'="" { Goto:(descriptor#16)=0 XMLImportErrchild Set data=@(tree)@("d",(descriptor\16)) }}
+             If data="" Set data=$c(0)
+             If data'="" Goto:('$s(($l(data)'>20):1,1:$$Error^%apiOBJ(7201,data,20))) XMLImportErrchild
+     }
+     If encoded Do XMLImportAttrchild() If $data(attributeList("id")) Set idlist(child)=data
+   }
+   If encoded Set child=savechild,childlist=savechildlist
+   Set ..SSN=data
+   Goto XMLLOOP } }
+ If tag="INS" {
+   If ($get(namespace)="")||$case($zwascii(childlist,19),0:1,nsIndex:1,:0) {
+   If encoded Set savechild=child,savechildlist=childlist
+   If encoded,$$XMLImportIdChild() {
+     Set data=idlist(child)
+   } Else { Goto:'sc XMLImportExit
+     If $zboolean(+($zlascii(childlist,13)#16),+1,1) { Set data=""
+     } Else {
+             If (($length(childlist)-$zwascii(childlist,17)-3)\4)>1 {
+               Set data="" If '##class(%XML.ImportHandler).SerializeNode(tree,child,0,0,.data,,,childlist) Goto XMLImportErrchild
+             } Else { Set descriptor=$zlascii(childlist,$zwascii(childlist,17)) Set data=($zlascii(@(tree)@($piece(child,",",1)),$piece(child,",",2))\16)_","_$zwascii(childlist,17) If (descriptor#16)=3 { If (descriptor\16)'=0 { Set data=##class(%XML.ImportHandler).NextChild(tree,child,.childlist,data,.descriptor) } Else { Set data="" }}
+               If data'="" { Goto:(descriptor#16)=0 XMLImportErrchild Set data=@(tree)@("d",(descriptor\16)) }}
+             If data="" Set data=$c(0)
+             If data'="" Goto:('$s(($l(data)'>50):1,1:$$Error^%apiOBJ(7201,data,50))) XMLImportErrchild
+     }
+     If encoded Do XMLImportAttrchild() If $data(attributeList("id")) Set idlist(child)=data
+   }
+   If encoded Set child=savechild,childlist=savechildlist
+   Set ..INS=data
+   Goto XMLLOOP } }
+ If tag="status" {
+   If ($get(namespace)="")||$case($zwascii(childlist,19),0:1,nsIndex:1,:0) {
+   If encoded Set savechild=child,savechildlist=childlist
+   If encoded,$$XMLImportIdChild() {
+     Set data=idlist(child)
+   } Else { Goto:'sc XMLImportExit
+     If $zboolean(+($zlascii(childlist,13)#16),+1,1) { Set data=""
+     } Else {
+             If (($length(childlist)-$zwascii(childlist,17)-3)\4)>1 {
+               Set data="" If '##class(%XML.ImportHandler).SerializeNode(tree,child,0,0,.data,,,childlist) Goto XMLImportErrchild
+             } Else { Set descriptor=$zlascii(childlist,$zwascii(childlist,17)) Set data=($zlascii(@(tree)@($piece(child,",",1)),$piece(child,",",2))\16)_","_$zwascii(childlist,17) If (descriptor#16)=3 { If (descriptor\16)'=0 { Set data=##class(%XML.ImportHandler).NextChild(tree,child,.childlist,data,.descriptor) } Else { Set data="" }}
+               If data'="" { Goto:(descriptor#16)=0 XMLImportErrchild Set data=@(tree)@("d",(descriptor\16)) }}
+             If data="" Set data=$c(0)
+             If data'="" Goto:('$s(data'[","&&(",qualified,unqualified,deleted,"[(","_$select(data=$c(0):"",1:data)_",")):1,1:$$Error^%apiOBJ(7205,data,",qualified,unqualified,deleted"))) XMLImportErrchild
+     }
+     If encoded Do XMLImportAttrchild() If $data(attributeList("id")) Set idlist(child)=data
+   }
+   If encoded Set child=savechild,childlist=savechildlist
+   Set ..status=data
+   Goto XMLLOOP } }
+ If tag="createdAt" {
+   If ($get(namespace)="")||$case($zwascii(childlist,19),0:1,nsIndex:1,:0) {
+   If encoded Set savechild=child,savechildlist=childlist
+   If encoded,$$XMLImportIdChild() {
+     Set data=idlist(child)
+   } Else { Goto:'sc XMLImportExit
+     If $zboolean(+($zlascii(childlist,13)#16),+1,1) { Set data=""
+     } Else {
+             If (($length(childlist)-$zwascii(childlist,17)-3)\4)>1 {
+               Set data="" Goto XMLImportErrchild
+             } Else { Set descriptor=$zlascii(childlist,$zwascii(childlist,17)) Set data=($zlascii(@(tree)@($piece(child,",",1)),$piece(child,",",2))\16)_","_$zwascii(childlist,17) If (descriptor#16)=3 { If (descriptor\16)'=0 { Set data=##class(%XML.ImportHandler).NextChild(tree,child,.childlist,data,.descriptor) } Else { Set data="" }}
+               If data'="" { Goto:(descriptor#16)=0 XMLImportErrchild Set data=@(tree)@("d",(descriptor\16)) }}
+             Set data=$zstrip(data,"<>W",$c(13,10)) If data'="" Set data=..createdAtXSDToLogical(data) Goto:data="" XMLImportErrchild Goto:('..createdAtIsValid(data)) XMLImportErrchild
+     }
+     If encoded Do XMLImportAttrchild() If $data(attributeList("id")) Set idlist(child)=data
+   }
+   If encoded Set child=savechild,childlist=savechildlist
+   Set ..createdAt=data
+   Goto XMLLOOP } }
+ If tag="updatedAt" {
+   If ($get(namespace)="")||$case($zwascii(childlist,19),0:1,nsIndex:1,:0) {
+   If encoded Set savechild=child,savechildlist=childlist
+   If encoded,$$XMLImportIdChild() {
+     Set data=idlist(child)
+   } Else { Goto:'sc XMLImportExit
+     If $zboolean(+($zlascii(childlist,13)#16),+1,1) { Set data=""
+     } Else {
+             If (($length(childlist)-$zwascii(childlist,17)-3)\4)>1 {
+               Set data="" Goto XMLImportErrchild
+             } Else { Set descriptor=$zlascii(childlist,$zwascii(childlist,17)) Set data=($zlascii(@(tree)@($piece(child,",",1)),$piece(child,",",2))\16)_","_$zwascii(childlist,17) If (descriptor#16)=3 { If (descriptor\16)'=0 { Set data=##class(%XML.ImportHandler).NextChild(tree,child,.childlist,data,.descriptor) } Else { Set data="" }}
+               If data'="" { Goto:(descriptor#16)=0 XMLImportErrchild Set data=@(tree)@("d",(descriptor\16)) }}
+             Set data=$zstrip(data,"<>W",$c(13,10)) If data'="" Set data=..updatedAtXSDToLogical(data) Goto:data="" XMLImportErrchild Goto:('..updatedAtIsValid(data)) XMLImportErrchild
+     }
+     If encoded Do XMLImportAttrchild() If $data(attributeList("id")) Set idlist(child)=data
+   }
+   If encoded Set child=savechild,childlist=savechildlist
+   Set ..updatedAt=data
+   Goto XMLLOOP } }
+ If tag="isTemporary" {
+   If ($get(namespace)="")||$case($zwascii(childlist,19),0:1,nsIndex:1,:0) {
+   If encoded Set savechild=child,savechildlist=childlist
+   If encoded,$$XMLImportIdChild() {
+     Set data=idlist(child)
+   } Else { Goto:'sc XMLImportExit
+     If $zboolean(+($zlascii(childlist,13)#16),+1,1) { Set data=""
+     } Else {
+             If (($length(childlist)-$zwascii(childlist,17)-3)\4)>1 {
+               Set data="" Goto XMLImportErrchild
+             } Else { Set descriptor=$zlascii(childlist,$zwascii(childlist,17)) Set data=($zlascii(@(tree)@($piece(child,",",1)),$piece(child,",",2))\16)_","_$zwascii(childlist,17) If (descriptor#16)=3 { If (descriptor\16)'=0 { Set data=##class(%XML.ImportHandler).NextChild(tree,child,.childlist,data,.descriptor) } Else { Set data="" }}
+               If data'="" { Goto:(descriptor#16)=0 XMLImportErrchild Set data=@(tree)@("d",(descriptor\16)) }}
+             Set data=$zstrip(data,"<>W",$c(13,10)) If data'="" Set data=$case(data,"true":1,"false":0,1:1,0:0,:"") Goto:data="" XMLImportErrchild Goto:('$case(data,"":1,1:1,0:1,:$$Error^%apiOBJ(7206,data))) XMLImportErrchild
+     }
+     If encoded Do XMLImportAttrchild() If $data(attributeList("id")) Set idlist(child)=data
+   }
+   If encoded Set child=savechild,childlist=savechildlist
+   Set ..isTemporary=data
+   Goto XMLLOOP } }
+ If tag="anonymat" {
+   If ($get(namespace)="")||$case($zwascii(childlist,19),0:1,nsIndex:1,:0) {
+   If encoded Set savechild=child,savechildlist=childlist
+   If encoded,$$XMLImportIdChild() {
+     Set data=idlist(child)
+   } Else { Goto:'sc XMLImportExit
+     If $zboolean(+($zlascii(childlist,13)#16),+1,1) { Set data=""
+     } Else {
+             If (($length(childlist)-$zwascii(childlist,17)-3)\4)>1 {
+               Set data="" If '##class(%XML.ImportHandler).SerializeNode(tree,child,0,0,.data,,,childlist) Goto XMLImportErrchild
+             } Else { Set descriptor=$zlascii(childlist,$zwascii(childlist,17)) Set data=($zlascii(@(tree)@($piece(child,",",1)),$piece(child,",",2))\16)_","_$zwascii(childlist,17) If (descriptor#16)=3 { If (descriptor\16)'=0 { Set data=##class(%XML.ImportHandler).NextChild(tree,child,.childlist,data,.descriptor) } Else { Set data="" }}
+               If data'="" { Goto:(descriptor#16)=0 XMLImportErrchild Set data=@(tree)@("d",(descriptor\16)) }}
+             If data="" Set data=$c(0)
+             If data'="" Goto:('$s(($l(data)'>50):1,1:$$Error^%apiOBJ(7201,data,50))) XMLImportErrchild
+     }
+     If encoded Do XMLImportAttrchild() If $data(attributeList("id")) Set idlist(child)=data
+   }
+   If encoded Set child=savechild,childlist=savechildlist
+   Set ..anonymat=data
+   Goto XMLLOOP } }
+ If tag="maritalStatus" {
+   If ($get(namespace)="")||$case($zwascii(childlist,19),0:1,nsIndex:1,:0) {
+   If encoded Set savechild=child,savechildlist=childlist
+   If encoded,$$XMLImportIdChild() {
+     Set data=idlist(child)
+   } Else { Goto:'sc XMLImportExit
+     If $zboolean(+($zlascii(childlist,13)#16),+1,1) { Set data=""
+     } Else {
+             If (($length(childlist)-$zwascii(childlist,17)-3)\4)>1 {
+               Set data="" If '##class(%XML.ImportHandler).SerializeNode(tree,child,0,0,.data,,,childlist) Goto XMLImportErrchild
+             } Else { Set descriptor=$zlascii(childlist,$zwascii(childlist,17)) Set data=($zlascii(@(tree)@($piece(child,",",1)),$piece(child,",",2))\16)_","_$zwascii(childlist,17) If (descriptor#16)=3 { If (descriptor\16)'=0 { Set data=##class(%XML.ImportHandler).NextChild(tree,child,.childlist,data,.descriptor) } Else { Set data="" }}
+               If data'="" { Goto:(descriptor#16)=0 XMLImportErrchild Set data=@(tree)@("d",(descriptor\16)) }}
+             If data="" Set data=$c(0)
+             If data'="" Goto:('$s(data'[","&&(",C,P,D,V,U,A,M,S,"[(","_$select(data=$c(0):"",1:data)_",")):1,1:$$Error^%apiOBJ(7205,data,",C,P,D,V,U,A,M,S"))) XMLImportErrchild
+     }
+     If encoded Do XMLImportAttrchild() If $data(attributeList("id")) Set idlist(child)=data
+   }
+   If encoded Set child=savechild,childlist=savechildlist
+   Set ..maritalStatus=data
+   Goto XMLLOOP } }
+ If tag="professionalCategory" {
+   If ($get(namespace)="")||$case($zwascii(childlist,19),0:1,nsIndex:1,:0) {
+   If encoded Set savechild=child,savechildlist=childlist
+   If encoded,$$XMLImportIdChild() {
+     Set data=idlist(child)
+   } Else { Goto:'sc XMLImportExit
+     If $zboolean(+($zlascii(childlist,13)#16),+1,1) { Set data=""
+     } Else {
+             If (($length(childlist)-$zwascii(childlist,17)-3)\4)>1 {
+               Set data="" If '##class(%XML.ImportHandler).SerializeNode(tree,child,0,0,.data,,,childlist) Goto XMLImportErrchild
+             } Else { Set descriptor=$zlascii(childlist,$zwascii(childlist,17)) Set data=($zlascii(@(tree)@($piece(child,",",1)),$piece(child,",",2))\16)_","_$zwascii(childlist,17) If (descriptor#16)=3 { If (descriptor\16)'=0 { Set data=##class(%XML.ImportHandler).NextChild(tree,child,.childlist,data,.descriptor) } Else { Set data="" }}
+               If data'="" { Goto:(descriptor#16)=0 XMLImportErrchild Set data=@(tree)@("d",(descriptor\16)) }}
+             If data="" Set data=$c(0)
+             If data'="" Goto:('$s(($l(data)'>250):1,1:$$Error^%apiOBJ(7201,data,250))) XMLImportErrchild
+     }
+     If encoded Do XMLImportAttrchild() If $data(attributeList("id")) Set idlist(child)=data
+   }
+   If encoded Set child=savechild,childlist=savechildlist
+   Set ..professionalCategory=data
+   Goto XMLLOOP } }
+ If tag="DOD" {
+   If ($get(namespace)="")||$case($zwascii(childlist,19),0:1,nsIndex:1,:0) {
+   If encoded Set savechild=child,savechildlist=childlist
+   If encoded,$$XMLImportIdChild() {
+     Set data=idlist(child)
+   } Else { Goto:'sc XMLImportExit
+     If $zboolean(+($zlascii(childlist,13)#16),+1,1) { Set data=""
+     } Else {
+             If (($length(childlist)-$zwascii(childlist,17)-3)\4)>1 {
+               Set data="" Goto XMLImportErrchild
+             } Else { Set descriptor=$zlascii(childlist,$zwascii(childlist,17)) Set data=($zlascii(@(tree)@($piece(child,",",1)),$piece(child,",",2))\16)_","_$zwascii(childlist,17) If (descriptor#16)=3 { If (descriptor\16)'=0 { Set data=##class(%XML.ImportHandler).NextChild(tree,child,.childlist,data,.descriptor) } Else { Set data="" }}
+               If data'="" { Goto:(descriptor#16)=0 XMLImportErrchild Set data=@(tree)@("d",(descriptor\16)) }}
+             Set data=$zstrip(data,"<>W",$c(13,10)) If data'="" Set data=..DODXSDToLogical(data) Goto:data="" XMLImportErrchild Goto:('$s($zu(115,13)&&(data=$c(0)):1,$isvalidnum(data,0,-672045,2980013):1,'$isvalidnum(data):$$Error^%apiOBJ(7207,data),data<-672045:$$Error^%apiOBJ(7204,data,-672045),1:$$Error^%apiOBJ(7203,data,2980013))) XMLImportErrchild
+     }
+     If encoded Do XMLImportAttrchild() If $data(attributeList("id")) Set idlist(child)=data
+   }
+   If encoded Set child=savechild,childlist=savechildlist
+   Set ..DOD=data
+   Goto XMLLOOP } }
+ If tag="createdBy" {
+   If ($get(namespace)="")||$case($zwascii(childlist,19),0:1,nsIndex:1,:0) {
+   If encoded Set savechild=child,savechildlist=childlist
+   If encoded,$$XMLImportIdChild() {
+     Set data=idlist(child)
+   } Else { Goto:'sc XMLImportExit
+     Do XMLImportAttrchild()
+     Set class=$select(($zwascii($get(attributeList("type")),9)=1):$case($data(@(tree)@("d",$zlascii(attributeList("type"),13))),1:@(tree)@("d",$zlascii(attributeList("type"),13)),0:"",:##class(%XML.ImportHandler).GetAttribute(tree,attributeList("type"))),1:"")
+     If (class="") || (class="users") {
+       Set class="data.users"
+     } Else {
+       If $length(class,":")=2 Set class=$piece(class,":",2)
+       Set class=$get(^oddCOM("data.users",85,"s",class))_$get(^oddXML("data.users","s",class)) If class="" Set class=0
+       Set tmp=$get(@(tree)@("n",$zwascii(attributeList("type"),11)))
+       If (class=0)||(($listlength(class)>1)&&(tmp="")) Set class=$case($data(@(tree)@("d",$zlascii(attributeList("type"),13))),1:@(tree)@("d",$zlascii(attributeList("type"),13)),0:"",:##class(%XML.ImportHandler).GetAttribute(tree,attributeList("type"))) Goto XMLImportBadTypechild
+       If $listlength(class)>1 {
+         For tmpi=1:1:$listlength(class) {
+           If tmp=$parameter($list(class,tmpi),"NAMESPACE") Set class=$list(class,tmpi),tmpi=0 Quit
+         }
+         If tmpi Set class=$case($data(@(tree)@("d",$zlascii(attributeList("type"),13))),1:@(tree)@("d",$zlascii(attributeList("type"),13)),0:"",:##class(%XML.ImportHandler).GetAttribute(tree,attributeList("type"))) Goto XMLImportBadTypechild
+       } Else { Set class=$list(class) }
+     }
+     Set data=$classmethod(class,"XMLNew",handler,child,$this)
+     If $isobject(data) Set tag=@(tree)@("d",$zlascii(childlist,9)),nodeArg=child,nodeArgChildlist=childlist,bareProjection=0,summaryArg=1,keynameattr="",sc=data.XMLImportInternal() Goto:('sc) XMLImportExit
+     If encoded Do XMLImportAttrchild() If $data(attributeList("id")) Set idlist(child)=data
+   }
+   If encoded Set child=savechild,childlist=savechildlist
+   If data'="" Set ..createdBy=data
+   Goto XMLLOOP } }
+ Goto XMLImportBadTagchild
+XMLImportBadTagchild Set inner=child
+XMLImportBadTag Quit $$Error^%apiOBJ(6237,tag_$$XMLImportLocation(inner))
+XMLImportBadTypenode Set inner=node Goto XMLImportBadType
+XMLImportBadTypechild Set inner=child
+XMLImportBadType Quit $$Error^%apiOBJ(6277,class,$select(($zlascii(@(tree)@($piece(inner,",",1)),$piece(inner,",",2))#16)=0:@(tree)@("d",$zlascii(@(tree)@(($zlascii(@(tree)@($piece(inner,",",1)),$piece(inner,",",2))\16)),9)),1:@(tree)@("d",($zlascii(@(tree)@($piece(inner,",",1)),$piece(inner,",",2))\16)))_$$XMLImportLocation(inner))
+XMLImportErrnode Set inner=node Goto XMLImportErr
+XMLImportErrchild Set inner=child
+XMLImportErr
+ Set data=##class(%XML.ImportHandler).GetNextChild(tree,inner,"")
+ If (data'="") {
+   If ($zlascii(@(tree)@($piece(data,",",1)),$piece(data,",",2))#16)'=0 {
+     Quit $$Error^%apiOBJ(6232,@(tree)@("d",$zlascii(@(tree)@(($zlascii(@(tree)@($piece(inner,",",1)),$piece(inner,",",2))\16)),9))_$$XMLImportLocation(inner),$extract(@(tree)@("d",($zlascii(@(tree)@($piece(data,",",1)),$piece(data,",",2))\16)),1,200))
+   } Else {
+     Quit $$Error^%apiOBJ(6253,@(tree)@("d",$zlascii(@(tree)@(($zlascii(@(tree)@($piece(inner,",",1)),$piece(inner,",",2))\16)),9))_$$XMLImportLocation(inner),@(tree)@("d",$zlascii(@(tree)@(($zlascii(@(tree)@($piece(data,",",1)),$piece(data,",",2))\16)),9)))
+   }
+ } Else {
+   Quit $$Error^%apiOBJ(6252,@(tree)@("d",$zlascii(@(tree)@(($zlascii(@(tree)@($piece(inner,",",1)),$piece(inner,",",2))\16)),9))_$$XMLImportLocation(inner))
+ }
+XMLImportIdErr Set sc=$$Error^%apiOBJ(6236,id,@(tree)@("d",$zlascii(@(tree)@(($zlascii(@(tree)@($piece(inner,",",1)),$piece(inner,",",2))\16)),9))_$$XMLImportLocation(inner)) Quit sc
+XMLImportMalformed Set sc=$$Error^%apiOBJ(6233,$select(($zlascii(@(tree)@($piece(inner,",",1)),$piece(inner,",",2))#16)=0:@(tree)@("d",$zlascii(@(tree)@(($zlascii(@(tree)@($piece(inner,",",1)),$piece(inner,",",2))\16)),9)),1:@(tree)@("d",($zlascii(@(tree)@($piece(inner,",",1)),$piece(inner,",",2))\16)))_$$XMLImportLocation(inner)) Quit sc
+XMLImportMalformedNoTag Set node=$select($piece(inner,",",1)<=0:0,1:$zlascii(@(tree)@($piece(inner,",",1)),1)_","_$zlascii(@(tree)@($piece(inner,",",1)),5)),sc=$$Error^%apiOBJ(6254,$select(($zlascii(@(tree)@($piece(inner,",",1)),$piece(inner,",",2))#16)=0:@(tree)@("d",$zlascii(@(tree)@(($zlascii(@(tree)@($piece(inner,",",1)),$piece(inner,",",2))\16)),9)),1:@(tree)@("d",($zlascii(@(tree)@($piece(inner,",",1)),$piece(inner,",",2))\16))),$select(($zlascii(@(tree)@($piece(node,",",1)),$piece(node,",",2))#16)=0:@(tree)@("d",$zlascii(@(tree)@(($zlascii(@(tree)@($piece(node,",",1)),$piece(node,",",2))\16)),9)),1:@(tree)@("d",($zlascii(@(tree)@($piece(node,",",1)),$piece(node,",",2))\16)))_$$XMLImportLocation(node)) Quit sc
+XMLImportNSchild Set inner=child
+XMLImportNS Set sc=$$Error^%apiOBJ(6235,@(tree)@("d",$zlascii(@(tree)@(($zlascii(@(tree)@($piece(inner,",",1)),$piece(inner,",",2))\16)),9))_$$XMLImportLocation(inner)) Quit sc
+XMLImportLocation(node) new msg,loc
+ Set loc=$lb($zlascii(@(tree)@(($zlascii(@(tree)@($piece(node,",",1)),$piece(node,",",2))\16)),21),$zlascii(@(tree)@(($zlascii(@(tree)@($piece(node,",",1)),$piece(node,",",2))\16)),25))
+ If loc="" Quit ""
+ Set msg=$get(^%qMsg("%ObjectErrors",$s(""'="":$zcvt("","L"),1:$s($mvv(58)="":"en",1:$mvv(58))),"XMLImportLocation")," (%1,%2)")
+ Quit $$FormatText^%occMessages(msg,$listget(loc,1),$listget(loc,2))
+XMLImportInternalTrap Set $ztrap=""
+ Set loc=$select($ZE["<CLASS DOES NOT EXIST>":" for element "_tag_$$XMLImportLocation(child),1:"")
+ Quit $$Error^%apiOBJ(5002,$ZE_loc)
+XMLImportIdChild() Set inner=child,innerlist=childlist,tmp=$$XMLImportId(),child=inner,childlist=innerlist Quit tmp
+XMLImportId() ;
+ Do XMLImportAttrinner()
+ If $data(attributeList("href")) {
+   Set id=$case($data(@(tree)@("d",$zlascii(attributeList("href"),13))),1:@(tree)@("d",$zlascii(attributeList("href"),13)),0:"",:##class(%XML.ImportHandler).GetAttribute(tree,attributeList("href")))
+   If $extract(id)="#" {
+     Set tmp=$select($get(@(tree)@("i",$extract(id,2,*)))="":"",1:$piece(@(tree)@("i",$extract(id,2,*)),",",1)_","_$piece(@(tree)@("i",$extract(id,2,*)),",",2)) If tmp="" Goto XMLImportIdErr
+     Set inner=tmp
+     Set descriptor=$zlascii(@(tree)@($piece(inner,",",1)),$piece(inner,",",2)) Set innerlist=@(tree)@((descriptor\16))
+   }
+ } ElseIf $data(attributeList("ref")),($get(@(tree)@("n",$zwascii(attributeList("ref"),9)))="http://www.w3.org/2003/05/soap-encoding") {
+   Set id=$case($data(@(tree)@("d",$zlascii(attributeList("ref"),13))),1:@(tree)@("d",$zlascii(attributeList("ref"),13)),0:"",:##class(%XML.ImportHandler).GetAttribute(tree,attributeList("ref")))
+   Set tmp=$select($get(@(tree)@("i",id))="":"",1:$piece(@(tree)@("i",id),",",1)_","_$piece(@(tree)@("i",id),",",2)) If tmp="" Goto XMLImportIdErr
+   Set inner=tmp
+   Set descriptor=$zlascii(@(tree)@($piece(inner,",",1)),$piece(inner,",",2)) Set innerlist=@(tree)@((descriptor\16))
+ } ElseIf '$data(attributeList("id")) {
+   Quit 0
+ }
+ Quit $data(idlist(inner))
+XMLImportAttrnode()
+ If $get(attributeList)=node Quit
+ Kill attributeList
+ Set attributeList=node
+ Set offset=29 While offset<$zwascii(nodelist,17) { Set attribute=$extract(nodelist,offset,offset+15)
+    Set attrname=@(tree)@("d",$zlascii(attribute,1))
+    Set attributeList(attrname)=attribute
+ Set offset=offset+16 }
+ Quit
+XMLImportAttrchild()
+ If $get(attributeList)=child Quit
+ Kill attributeList
+ Set attributeList=child
+ Set offset=29 While offset<$zwascii(childlist,17) { Set attribute=$extract(childlist,offset,offset+15)
+    Set attrname=@(tree)@("d",$zlascii(attribute,1))
+    Set attributeList(attrname)=attribute
+ Set offset=offset+16 }
+ Quit
+XMLImportAttrinner()
+ If $get(attributeList)=inner Quit
+ Kill attributeList
+ Set attributeList=inner
+ Set offset=29 While offset<$zwascii(innerlist,17) { Set attribute=$extract(innerlist,offset,offset+15)
+    Set attrname=@(tree)@("d",$zlascii(attribute,1))
+    Set attributeList(attrname)=attribute
+ Set offset=offset+16 }
+ Quit
+zXMLIsObjectEmpty(ignoreNull) methodimpl
+ If ..IPP'="" Quit 0
+ If ..lastName'="" Quit 0
+ If ..birthName'="" Quit 0
+ If ..firstName'="" Quit 0
+ If ..email'="" Quit 0
+ If ..mobilePhone'="" Quit 0
+ If ..phone'="" Quit 0
+ If ..otherPhone'="" Quit 0
+ If ..sex'="" Quit 0
+ If ..DOB'="" Quit 0
+ If '..homeAddress.XMLIsObjectEmpty() Quit 0
+ If ..nationality'="" Quit 0
+ If '..birthPlace.XMLIsObjectEmpty() Quit 0
+ If ..SSN'="" Quit 0
+ If ..INS'="" Quit 0
+ If ..status'="" Quit 0
+ If ..createdAt'="" Quit 0
+ If ..updatedAt'="" Quit 0
+ If ..isTemporary'="" Quit 0
+ If ..anonymat'="" Quit 0
+ If ..maritalStatus'="" Quit 0
+ If ..professionalCategory'="" Quit 0
+ If ..DOD'="" Quit 0
+ If $IsObject(..createdBy) Quit 0
+ Quit 1
+zXMLNew(document,node,containerOref="") methodimpl
+	Quit (##class(data.patient).%New())
+zXMLSchema(top="",format="",namespacePrefix="",input=0,refOnly=0,schema) methodimpl
+ Quit ##class(%XML.Implementation).XMLSchema("data.patient",top,format,namespacePrefix,input,refOnly,.schema)
+DOBDisplayToLogical(%val) methodimpl {
+ q:%val="" "" quit:$isvalidnum(%val,0,-672045,2980013) %val set %val=$zdateh(%val,,,,,,-672045,,"Error: '"_%val_"' is an invalid DISPLAY Date value") q:%val||(%val=0) %val s %msg=%val ZTRAP "ODAT" }
+DOBGetStored(id) methodimpl {
+	Quit $Select(id'="":$listget($g(^data.patientD(id)),11),1:"") }
+DOBIsValid(%val) methodimpl {
+	Q $s($zu(115,13)&&(%val=$c(0)):1,$isvalidnum(%val,0,-672045,2980013):1,'$isvalidnum(%val):$$Error^%apiOBJ(7207,%val),%val<-672045:$$Error^%apiOBJ(7204,%val,-672045),1:$$Error^%apiOBJ(7203,%val,2980013)) }
+DOBJSONToLogical(%val) methodimpl {
+   Quit $select(%val="":"",1:$zdateh(%val,3,,,,,-672045,,"")) }
+DOBLogicalToDisplay(%val) methodimpl {
+	Quit $select(%val="":"",%val'?0.1"-"4N1"-"2N1"-"2N.1(1" "2N1":"2N1":"2N.1(1"."0.9N)):$zdate(%val,-1,,4,,,-672045),1:$$FormatJulian^%qarfunc(%val,-1)) }
+DOBLogicalToJSON(%val) methodimpl {
+   quit $select(%val="":"",1:$zdate(%val,3,,,,,-672045)) }
+DOBLogicalToOdbc(%val="") methodimpl {
+	Quit $select(%val="":"",%val'?0.1"-"4N1"-"2N1"-"2N.1(1" "2N1":"2N1":"2N.1(1"."0.9N)):$zdate(%val,3,,,,,-672045),1:$piece(%val," ",1)) }
+DOBLogicalToXSD(%val) methodimpl {
+   quit $select(%val="":"",1:$zdate(%val,3,,,,,-672045)) }
+DOBNormalize(%val) methodimpl {
+   Quit $s($zu(115,13)&&(%val=$c(0)):"",1:%val\1) }
+DOBOdbcToLogical(%val="") methodimpl {
+ quit:%val=""||($zu(115,13)&&(%val=$c(0))) "" quit:$isvalidnum(%val,0,-672045,2980013) %val set %val=$zdateh(%val,3,,,,,-672045,,"Error: '"_%val_"' is an invalid ODBC/JDBC Date value") q:%val||(%val=0) %val s %msg=%val ZTRAP "ODAT" }
+DOBXSDToLogical(%val) methodimpl {
+   Set len=$length(%val)
+   If len'=10 {
+       If $extract(%val,len)="Z" {
+           Set %val=$extract(%val,1,len-1),len=len-1
+       } ElseIf $case($extract(%val,len-5),"+":1,"-":1,:0) {
+           Set %val=$extract(%val,1,len-6),len=len-6
+       }
+   }
+   If $extract(%val,11,19)="T00:00:00" {
+       If (len=19)||(($extract(%val,20,21)=".0")&&($translate($extract(%val,22,len),"0","")="")) {
+           Set %val=$extract(%val,1,10)
+       }
+   }
+   Quit $select(%val="":"",1:$zdateh(%val,3,,,,,-672045,,"")) }
+DODGetStored(id) methodimpl {
+	Quit $Select(id'="":$listget($g(^data.patientD(id)),24),1:"") }
+INSGetStored(id) methodimpl {
+	Quit $Select(id'="":$listget($g(^data.patientD(id)),16),1:"") }
+IPPGetStored(id) methodimpl {
+	Quit $Select(id'="":$listget($g(^data.patientD(id)),2),1:"") }
+SSNGetStored(id) methodimpl {
+	Quit $Select(id'="":$listget($g(^data.patientD(id)),15),1:"") }
+anonymatGetStored(id) methodimpl {
+	Quit $Select(id'="":$listget($g(^data.patientD(id)),21),1:"") }
+birthNameGetStored(id) methodimpl {
+	Quit $Select(id'="":$listget($g(^data.patientD(id)),4),1:"") }
+birthPlaceGetObject(force=0) methodimpl {
+	Quit $select(r%birthPlace=""&&($data(i%birthPlace)):$select(i%birthPlace="":"",1:$listbuild(i%birthPlace_"")),(''..birthPlace.%GetSwizzleObject(force,.oid)):oid,1:"") }
+birthPlaceGetObjectId(force=0) methodimpl {
+	Quit $listget(..birthPlaceGetObject(force)) }
+birthPlaceGetStored(id) methodimpl {
+	Quit $Select(id'="":$listget($g(^data.patientD(id)),14),1:"") }
+birthPlaceGetSwizzled(noswizzle=0) methodimpl {
+	If noswizzle Quit r%birthPlace
+	If '$data(i%birthPlace) Set modstate=$system.CLS.GetSModifiedBits() Set oref=..birthPlaceNewObject() Do $system.CLS.SetSModifiedBits(modstate) Set r%birthPlace=0,r%birthPlace=oref Quit oref
+	Set oref=##class(data.address).%Open($select(i%birthPlace="":"",1:$listbuild(i%birthPlace_"")),,.sc) If ('sc) Do:$get(^%SYS("ThrowSwizzleError"),0) $zutil(96,3,19,1) Quit ""
+	Set modstate=$system.CLS.GetModifiedBits() Set r%birthPlace=oref Do $system.CLS.SetModifiedBits(modstate)
+	Quit oref }
+birthPlaceIsEmpty() methodimpl {
+	Quit $listget(..birthPlaceGetObject(1))="" }
+birthPlaceNewObject() methodimpl {
+	Set newobject=##class(data.address).%New() If newobject="" Quit ""
+	Set ..birthPlace=newobject
+	Quit newobject }
+birthPlaceSet(newvalue) methodimpl {
+	If newvalue="" {
+		Kill i%birthPlace,r%birthPlace Set r%birthPlace=""
+	} Else {
+		If '$isobject(newvalue) { Quit $$Error^%apiOBJ(5807,newvalue) } If r%birthPlace=newvalue { Quit 1 }
+		Set r%birthPlace=0,i%birthPlace=0,r%birthPlace=newvalue,i%birthPlace=""
+	}
+	Quit 1 }
+birthPlaceSetObject(newvalue) methodimpl {
+	If newvalue'="",$data(i%birthPlace,tmp),tmp=$listget(newvalue) Quit 1
+	Set i%birthPlace=$listget(newvalue),r%birthPlace=0,r%birthPlace=""
+	Quit 1 }
+birthPlaceSetObjectId(newid) methodimpl {
+	Quit ..birthPlaceSetObject($select(newid="":"",1:$listbuild(newid_""))) }
+birthPlaceUnSwizzle(force=0) methodimpl {
+	If r%birthPlace="",$data(i%birthPlace) Quit 1
+	Set sc=..birthPlace.%GetSwizzleObject(force,.newvalue) Quit:('sc) sc
+	Set modstate=$system.CLS.GetModifiedBits() Set r%birthPlace="" Do $system.CLS.SetModifiedBits(modstate)
+	Set i%birthPlace=$listget(newvalue)
+	Quit 1 }
+createdAtGetStored(id) methodimpl {
+	Quit $Select(id'="":$listget($g(^data.patientD(id)),18),1:"") }
+createdAtIsValid(%val) methodimpl {
+	RETURN:$zu(115,13)&&(%val=$c(0)) 1
+	Set val=%val,%val=$select(%val=(%val\1):$zdate(%val,3,,,,,0,,"error")_" 00:00:00",%val?1.2N1":"2N1":"2N.1(1"."1.N):$zdate($h,3,,,,,0)_" "_%val,$length(%val)=10:%val_" 00:00:00",1:%val)
+	Quit:($length(%val)<19||($zdatetimeh(%val,3,,,,,,0,,"")="")) $$Error^%apiOBJ(7208,val)
+	Quit 1 }
+createdAtLogicalToXSD(%val) methodimpl {
+	Quit $select(%val="":"",1:$translate(%val," ","T")_"Z") }
+createdAtNormalize(%val) methodimpl {
+	Quit $s(%val="":"",$zu(115,13)&&(%val=$c(0)):"",%val=(%val\1):$zdate(%val,3,,,,,-672045,,"error")_" 00:00:00",%val?1.2N1":"2N1":"2N.1(1"."1.N):$zdate($h,3)_" "_$s(+$p(%val,".",2)=0:%val,1:$p(%val,".")_+("."_$e($p(%val,".",2),1,9))),$l(%val)=10:%val_" 00:00:00",$zdatetimeh(%val,3,,,,,,-672045,,"")="":"error",1:$zdatetime($zdatetimeh($p(%val,"."),3,,,,,,-672045,,""),3,,,,,,,-672045)_$s(+$p(%val,".",2)=0:"",1:+("."_$e($p(%val,".",2),1,9)))) }
+createdAtOdbcToLogical(%val) methodimpl {
+	Quit:%val="" ""
+	If $zdatetimeh(%val,3,,,,,,-672045,,"")'="" {
+		Set %val=$zdatetime($zdatetimeh(%val,3,,,,,,-672045),3,,$l($p(%val,".",2)),,,,,-672045)
+	} elseif $zdatetimeh(%val,-1,,,,,,-672045,,"")'="" {
+		Set %val=$zdatetime($zdatetimeh(%val,-1,,,,,,-672045),3,,$l($p(%val,".",2)),,,,,-672045)
+	}
+	Quit $s(%val'[".":%val,1:$zstrip($zstrip(%val,">","0"),">",".")) }
+createdAtXSDToLogical(%val) methodimpl {
+	If $length($get(%val),"T")'=2 Quit ""
+	Set dt=$translate(%val,"T"," ")
+	Set len=$length(%val)
+	If $extract(%val,len)="Z" {
+		Set dt=$extract(dt,1,len-1)
+	} ElseIf $case($extract(%val,len-5),"+":1,"-":1,:0) {
+		If $extract(%val,len-2)'=":" Quit ""
+		Set dt=$extract(dt,1,len-6)
+		Set f=$piece(dt,".",2) If f'="" Set f="."_f,dt=$piece(dt,".")
+		Set t=$zdatetimeh(dt,3,1,,,,,0,,"") If t="" Quit ""
+		Set d=$piece(t,",")
+		Set s=$piece(t,",",2)
+		Set z=($extract(%val,len-4,len-3)*60+$extract(%val,len-1,len))*60
+		If $extract(%val,len-5)="-" {
+			Set s=s+z
+			If s>=(24*60*60) Set d=d+1,s=s-(24*60*60)
+		} Else {
+			Set s=s-z
+			If s<0 Set d=d-1,s=s+(24*60*60)
+		}
+		Set dt=$zdatetime(d_","_s,3,1,0,,,,,0,,"")
+		Quit $select(dt="":"",1:dt_f)
+	}
+	If $zdatetimeh(dt,3,1,,,,,0,,"")="" Quit ""
+	Quit dt }
+createdByGetObject(force=0) methodimpl {
+	Quit $select(r%createdBy=""||(i%createdBy'=""):$select(i%createdBy="":"",1:$listbuild(i%createdBy_"")),(''..createdBy.%GetSwizzleObject(force,.oid)):oid,1:"") }
+createdByGetObjectId(force=0) methodimpl {
+	Quit $listget(..createdByGetObject(force)) }
+createdByGetStored(id) methodimpl {
+	Quit $Select(id'="":$listget($g(^data.patientD(id)),25),1:"") }
+createdByGetSwizzled(noswizzle=0) methodimpl {
+	If noswizzle Quit r%createdBy
+	If i%createdBy="" Quit ""
+	Set oref=##class(data.users).%Open($select(i%createdBy="":"",1:$listbuild(i%createdBy_"")),,.sc) If ('sc) Do:$get(^%SYS("ThrowSwizzleError"),0) $zutil(96,3,19,1) Quit ""
+	Set modstate=$system.CLS.GetModifiedBits() Set r%createdBy=oref Do $system.CLS.SetModifiedBits(modstate)
+	Quit oref }
+createdByNewObject() methodimpl {
+	Set newobject=##class(data.users).%New() If newobject="" Quit ""
+	Set ..createdBy=newobject
+	Quit newobject }
+createdBySetObject(newvalue) methodimpl {
+	If newvalue'="",$data(i%createdBy,tmp),tmp=$listget(newvalue) Quit 1
+	Set i%createdBy=$listget(newvalue),r%createdBy=0,r%createdBy=""
+	Quit 1 }
+createdBySetObjectId(newid) methodimpl {
+	Quit ..createdBySetObject($select(newid="":"",1:$listbuild(newid_""))) }
+createdByUnSwizzle(force=0) methodimpl {
+	If r%createdBy="" Quit 1
+	Set sc=..createdBy.%GetSwizzleObject(force,.newvalue) Quit:('sc) sc
+	Set modstate=$system.CLS.GetModifiedBits() Set r%createdBy="" Do $system.CLS.SetModifiedBits(modstate)
+	Set i%createdBy=$listget(newvalue)
+	Quit 1 }
+emailGetStored(id) methodimpl {
+	Quit $Select(id'="":$listget($g(^data.patientD(id)),6),1:"") }
+emailIsValid(%val) methodimpl {
+	Q $s(($l(%val)'>250)&&(%val?1.(1AN,1".",1"-",1"_")1"@"1.(1AN,1"-")1"."1.(1AN,1"-")):1,$l(%val)>250:$$Error^%apiOBJ(7201,%val,250),1:$$Error^%apiOBJ(7209,%val,"1.(1AN,1""."",1""-"",1""_"")1""@""1.(1AN,1""-"")1"".""1.(1AN,1""-"")")) }
+firstNameGetStored(id) methodimpl {
+	Quit $Select(id'="":$listget($g(^data.patientD(id)),5),1:"") }
+homeAddressGetObject(force=0) methodimpl {
+	Quit $select(r%homeAddress=""&&($data(i%homeAddress)):$select(i%homeAddress="":"",1:$listbuild(i%homeAddress_"")),(''..homeAddress.%GetSwizzleObject(force,.oid)):oid,1:"") }
+homeAddressGetObjectId(force=0) methodimpl {
+	Quit $listget(..homeAddressGetObject(force)) }
+homeAddressGetStored(id) methodimpl {
+	Quit $Select(id'="":$listget($g(^data.patientD(id)),12),1:"") }
+homeAddressGetSwizzled(noswizzle=0) methodimpl {
+	If noswizzle Quit r%homeAddress
+	If '$data(i%homeAddress) Set modstate=$system.CLS.GetSModifiedBits() Set oref=..homeAddressNewObject() Do $system.CLS.SetSModifiedBits(modstate) Set r%homeAddress=0,r%homeAddress=oref Quit oref
+	Set oref=##class(data.address).%Open($select(i%homeAddress="":"",1:$listbuild(i%homeAddress_"")),,.sc) If ('sc) Do:$get(^%SYS("ThrowSwizzleError"),0) $zutil(96,3,19,1) Quit ""
+	Set modstate=$system.CLS.GetModifiedBits() Set r%homeAddress=oref Do $system.CLS.SetModifiedBits(modstate)
+	Quit oref }
+homeAddressIsEmpty() methodimpl {
+	Quit $listget(..homeAddressGetObject(1))="" }
+homeAddressNewObject() methodimpl {
+	Set newobject=##class(data.address).%New() If newobject="" Quit ""
+	Set ..homeAddress=newobject
+	Quit newobject }
+homeAddressSet(newvalue) methodimpl {
+	If newvalue="" {
+		Kill i%homeAddress,r%homeAddress Set r%homeAddress=""
+	} Else {
+		If '$isobject(newvalue) { Quit $$Error^%apiOBJ(5807,newvalue) } If r%homeAddress=newvalue { Quit 1 }
+		Set r%homeAddress=0,i%homeAddress=0,r%homeAddress=newvalue,i%homeAddress=""
+	}
+	Quit 1 }
+homeAddressSetObject(newvalue) methodimpl {
+	If newvalue'="",$data(i%homeAddress,tmp),tmp=$listget(newvalue) Quit 1
+	Set i%homeAddress=$listget(newvalue),r%homeAddress=0,r%homeAddress=""
+	Quit 1 }
+homeAddressSetObjectId(newid) methodimpl {
+	Quit ..homeAddressSetObject($select(newid="":"",1:$listbuild(newid_""))) }
+homeAddressUnSwizzle(force=0) methodimpl {
+	If r%homeAddress="",$data(i%homeAddress) Quit 1
+	Set sc=..homeAddress.%GetSwizzleObject(force,.newvalue) Quit:('sc) sc
+	Set modstate=$system.CLS.GetModifiedBits() Set r%homeAddress="" Do $system.CLS.SetModifiedBits(modstate)
+	Set i%homeAddress=$listget(newvalue)
+	Quit 1 }
+isTemporaryDisplayToLogical(%val) methodimpl {
+	Quit $s(%val="":"",1:''%val) }
+isTemporaryGetStored(id) methodimpl {
+	Quit $Select(id'="":$listget($g(^data.patientD(id)),20),1:"") }
+isTemporaryIsValid(%val="") methodimpl {
+	Quit $case(%val,"":1,1:1,0:1,:$$Error^%apiOBJ(7206,%val)) }
+isTemporaryLogicalToXSD(%val) methodimpl {
+	Q $s(%val:"true",1:"false") }
+isTemporaryNormalize(%val) methodimpl {
+	Quit $s(%val="":"",1:%val\1) }
+isTemporaryXSDToLogical(%val) methodimpl {
+	Q $case(%val,"true":1,"false":0,1:1,0:0,:"") }
+lastNameGetStored(id) methodimpl {
+	Quit $Select(id'="":$listget($g(^data.patientD(id)),3),1:"") }
+maritalStatusGetStored(id) methodimpl {
+	Quit $Select(id'="":$listget($g(^data.patientD(id)),22),1:"") }
+maritalStatusIsValid(%val) methodimpl {
+	Q $s(%val'[","&&(",C,P,D,V,U,A,M,S,"[(","_$select(%val=$c(0):"",1:%val)_",")):1,1:$$Error^%apiOBJ(7205,%val,",C,P,D,V,U,A,M,S")) }
+mobilePhoneGetStored(id) methodimpl {
+	Quit $Select(id'="":$listget($g(^data.patientD(id)),7),1:"") }
+nationalityGetStored(id) methodimpl {
+	Quit $Select(id'="":$listget($g(^data.patientD(id)),13),1:"") }
+otherPhoneGetStored(id) methodimpl {
+	Quit $Select(id'="":$listget($g(^data.patientD(id)),9),1:"") }
+phoneGetStored(id) methodimpl {
+	Quit $Select(id'="":$listget($g(^data.patientD(id)),8),1:"") }
+professionalCategoryGetStored(id) methodimpl {
+	Quit $Select(id'="":$listget($g(^data.patientD(id)),23),1:"") }
+sexDisplayToLogical(%val) methodimpl {
+	RETURN $case(%val,"M":1,"F":2,"I":3,:%val) }
+sexGetStored(id) methodimpl {
+	Quit $Select(id'="":$listget($g(^data.patientD(id)),10),1:"") }
+sexIsValid(%val) methodimpl {
+	Quit $s(%val'[","&&(",1,2,3,"[(","_%val_",")):1,1:$$Error^%apiOBJ(7205,%val,",1,2,3")) }
+sexLogicalToDisplay(%val) methodimpl {
+	RETURN $case(%val,1:"M",2:"F",3:"I",:%val) }
+sexNormalize(%val) methodimpl {
+	Quit $select(%val=$c(0)&&$zu(115,13):"",1:%val\1) }
+sexXSDToLogical(%val) methodimpl {
+	Q $s($tr(%val,"Ee(),.")'=%val:"",1:$number(%val,"I")) }
+statusGetStored(id) methodimpl {
+	Quit $Select(id'="":$listget($g(^data.patientD(id)),17),1:"") }
+statusIsValid(%val) methodimpl {
+	Q $s(%val'[","&&(",qualified,unqualified,deleted,"[(","_$select(%val=$c(0):"",1:%val)_",")):1,1:$$Error^%apiOBJ(7205,%val,",qualified,unqualified,deleted")) }
+updatedAtGetStored(id) methodimpl {
+	Quit $Select(id'="":$listget($g(^data.patientD(id)),19),1:"") }
+ExtentClose(%qHandle) [ SQLCODE ] methodimpl {
+	New SQLCODE Set SQLCODE=0
+	Do:$isobject($get(%qHandle)) %qHandle.%Destruct() Kill %qHandle
+	If SQLCODE { Set:$isobject($g(%sqlcontext)) %sqlcontext.%SQLCODE=SQLCODE,%sqlcontext.%Message=$g(%msg) Set sc=$$Error^%apiOBJ(5540,SQLCODE,$get(%msg)) } Else { Set sc=1 }
+	Quit sc }
+ExtentExecute(%qHandle) [ SQLCODE ] methodimpl { New %ROWCOUNT,%ROWID,%msg,SQLCODE 
+	Set sc=1
+	 ;---&sql(DECLARE QExtent CURSOR FOR
+ 	 ;---		 SELECT ID FROM %NOPARALLEL data.patient)
+ 	 ;--- ** SQL PUBLIC Variables: %ROWCOUNT, %ROWID, %msg, SQLCODE
+	 
+	 ;---&sql(OPEN QExtent)
+	if $g(%qHandle)'="" { s SQLCODE=-101 } else { try { s %qHandle="%sqlcq."_$tr($namespace,"%_-$@:/\[]^ .","pudssssssssss")_$case($zu(115,2),0:".u",1:".x",3:".v",:"."_$zu(115,2))_"Evgjs9UUgyjkT8W6LDtA3bFHb8m",%qHandle=$classmethod(%qHandle,"%New") } catch { if ($ze'["<CLASS DOES NOT EXIST>"&&($ze'["<NOROUTINE>")||($ze'[%qHandle)),$ze'["<ZSQLU>" { throw } } if '$isobject(%qHandle) { s %qHandle=$$%0dsqlD() } }
+	If SQLCODE { Set:$isobject($g(%sqlcontext)) %sqlcontext.%SQLCODE=SQLCODE,%sqlcontext.%Message=$g(%msg) Set sc=$$Error^%apiOBJ(5821,"SQLCODE = "_SQLCODE_" %msg = "_$g(%msg)) } Else { Set sc=1 }
+	Quit sc }
+ExtentFetch(%qHandle,Row,AtEnd=0) [ SQLCODE ] methodimpl { New %ROWCOUNT,%ROWID,%msg,SQLCODE 
+	Set Row="",AtEnd=0
+	 ;---&sql(FETCH QExtent INTO :c1)
+ 	 ;--- ** SQL PUBLIC Variables: %ROWCOUNT, %ROWID, %msg, SQLCODE
+	if $isobject($g(%qHandle))'=1 { s SQLCODE=-102 } else { do %qHandle.FET() i SQLCODE=0 { s c1=%qHandle.sqlcol1 } }
+	If 'SQLCODE { Set Row=$lb(c1) Set sc=1 }
+	ElseIf SQLCODE=100 { Set AtEnd=1,sc=1 Set:$isobject($g(%sqlcontext)) %sqlcontext.%SQLCODE=SQLCODE,%sqlcontext.%ROWCOUNT=$g(%ROWCOUNT) }
+	Else { Set:$isobject($g(%sqlcontext)) %sqlcontext.%SQLCODE=SQLCODE,%sqlcontext.Message=$g(%msg) Set AtEnd=1,sc=$$Error^%apiOBJ(5540,SQLCODE,$get(%msg)) }
+	QUIT sc }
+ExtentFetchRows(%qHandle,FetchCount=0,RowSet,ReturnCount,AtEnd) [ SQLCODE ] methodimpl { New %ROWCOUNT,%ROWID,%msg,SQLCODE 
+	Set RowSet="",ReturnCount=0,AtEnd=0
+	For {
+		 ;---&sql(FETCH QExtent INTO :c1)
+ 		 ;--- ** SQL PUBLIC Variables: %ROWCOUNT, %ROWID, %msg, SQLCODE
+		if $isobject($g(%qHandle))'=1 { s SQLCODE=-102 } else { do %qHandle.FET() i SQLCODE=0 { s c1=%qHandle.sqlcol1 } }
+		If 'SQLCODE { Set RowSet=RowSet_$lb(c1),ReturnCount=ReturnCount+1 Quit:(ReturnCount=FetchCount)||(($l(RowSet)+($l(RowSet)\ReturnCount))>30000) } Else { Set AtEnd=1 Quit }
+	}
+	If 'SQLCODE { Set sc=1 } ElseIf SQLCODE=100 { Set sc=1 Set:$isobject($g(%sqlcontext)) %sqlcontext.%SQLCODE=SQLCODE,%sqlcontext.%ROWCOUNT=$g(%ROWCOUNT) } Else { Set:$isobject($g(%sqlcontext)) %sqlcontext.%SQLCODE=SQLCODE,%sqlcontext.Message=$g(%msg) Set sc=$$Error^%apiOBJ(5540,SQLCODE,$get(%msg)) }
+	Quit sc }
+ExtentSendODBC(%qHandle,array,qacn,%qrc,piece,ColumnCount) [ SQLCODE ] methodimpl { New %ROWCOUNT,%ROWID,%msg,SQLCODE 
+	set %qrc=0,piece=0
+	for {
+		set rc=..ExtentFetch(.%qHandle,.row,.atend)
+		if ('rc) { set %qrc=-400 set:$isobject($get(%sqlcontext)) %sqlcontext.SQLCode=-400,%sqlcontext.Message=$g(%msg) do ProcessError^%ourProcedure(rc,$get(%sqlcontext),.%qrc,.%msg),Logerr^%SYS.SQLSRV(%qrc,"","SP",.%msg) RETURN  }
+		if row="" { set %qrc=100 set:$isobject($get(%sqlcontext)) %sqlcontext.SQLCode=100 RETURN  }
+		RETURN:$zobjexport(row,60)
+	}
+	RETURN }
+ q
+%0dsqlD()	n %xxsql,%xxoref
+	s %xxsql("S",1)="DECLARE QExtent CURSOR FOR SELECT ID "
+	s %xxsql("S",2)="INTO  :i%sqlcol1"
+	s %xxsql("S",3)="FROM %NOPARALLEL data . patient"
+	s %xxsql("M","%occSqlfuncinc")=$c(1),%xxsql("M","ALLOCGVEC")=$c(1),%xxsql("M","CACHENAMES")="",%xxsql("M","FORKNETDMN")=$c(1)
+	s %xxsql("M","HASHLOCK")=$c(1),%xxsql("M","NETNEWHASH")=$c(1),%xxsql("M","SOAP12ENCns")="0"_$c(1,1)_"0"_$c(1)_"""http://www.w3.org/2003/05/soap-encoding"""
+	s %xxsql("M","USEDIRCACHE")=$c(1),%xxsql("M","USEGCNT")=2,%xxsql("M","USEGOFF")=$c(1),%xxsql("M","USELOST")=$c(1),%xxsql("M","ZVERSION")=$c(1)
+	s %xxsql("I","%PVA")="",%xxsql("I","%callout")="",%xxsql("I","%jsonMap")="",%xxsql("I","%occSqlfunc")="",%xxsql("I","%sySystem")=""
+	s %xxsql("I","%systemInclude")="",%xxsql("I","%xmlMap")="",%xxsql("NS")="TRAINING",%xxsql("PToolsCTI")=$LB(,"-1:0:0::0:1")
+	s %xxoref=$$BuildQuery^%SYS.SQLSRV(.%xxsql,$lb("Runtime","","","data",0,"",),",1,QExtent,","data.patient.CLS",1)
+	q %xxoref
+ExtentFunc() methodimpl {
+	try {
+		set tSchemaPath = ##class(%SQL.Statement).%ClassPath($classname())
+			set tStatement = ##class(%SQL.Statement).%New(,tSchemaPath)
+			do tStatement.prepare(" SELECT ID FROM %NOPARALLEL data . patient /*#OPTIONS {""DynamicSQL"":1} */")
+		set tResult = tStatement.%Execute()
+	}
+	catch tException { if '$Isobject($Get(tResult)) { set tResult = ##class(%SQL.StatementResult).%New() } set tResult.%SQLCODE=tException.AsSQLCODE(),tResult.%Message=tException.AsSQLMessage() }
+	Quit tResult }
+ExtentGetInfo(colinfo,parminfo,idinfo,%qHandle,extoption=0,extinfo) methodimpl {
+ s parminfo=""
+	s:'($d(^oddCOM($classname(),"q","Extent",21),clientinfo)#2)&&'$s($d(^(2),clientinfo)#2&&(clientinfo'=$classname()):$d(^oddCOM(clientinfo,"q","Extent",21),clientinfo)#2||($d(^oddDEF(clientinfo,"q","Extent",21),clientinfo)#2),1:$d(^oddDEF($classname(),"q","Extent",21),clientinfo)#2) clientinfo=""
+	Set:extoption extinfo=$s($d(^oddCOM($classname(),"q","Extent",38))#2:^(38),$d(^oddCOM($g(^(2),$classname()),"q","Extent",38))#2:^(38),1:$s($d(^oddDEF($g(^oddCOM($classname(),"q","Extent",2),$classname()),"q","Extent",38))#2:^(38),1:""))
+	If clientinfo'="" Set colinfo=$listget(clientinfo,1),parminfo=$listget(clientinfo,2),idinfo=$listget(clientinfo,3) Quit 1
+	Set colinfo="",parminfo="",idinfo=$listbuild(0)
+	Set sc=$$externaltype^%apiOLE("%Library.Integer",.exttypes,"0")
+	Quit:('sc) sc
+	s:'($d(^oddCOM($classname(),"q","Extent",23),names)#2)&&'$s($d(^(2),names)#2&&(names'=$classname()):$d(^oddCOM(names,"q","Extent",23),names)#2||($d(^oddDEF(names,"q","Extent",23),names)#2),1:$d(^oddDEF($classname(),"q","Extent",23),names)#2) names=""
+	s:'($d(^oddCOM($classname(),"q","Extent",22),captions)#2)&&'$s($d(^(2),captions)#2&&(captions'=$classname()):$d(^oddCOM(captions,"q","Extent",22),captions)#2||($d(^oddDEF(captions,"q","Extent",22),captions)#2),1:$d(^oddDEF($classname(),"q","Extent",22),captions)#2) captions=""
+	For i=1:1:1 Set colinfo=colinfo_$listbuild($listbuild($listget(names,i),$piece(exttypes,",",i),$listget(captions,i)))
+	Set idinfo=$listbuild(1,$classname())
+	s ^oddCOM($classname(),"q","Extent",21)=$listbuild(colinfo,parminfo,idinfo)
+	Quit 1 }
+ExtentGetODBCInfo(colinfo,parminfo,qHandle) methodimpl {
+	Set metadata=$lb(1,1,"ID",4,10,0,2,"ID","patient","data","",$c(0,0,0,0,0,0,0,0,0,0,0,1,0),0)
+	set colcount=$li(metadata,2),cmdlen=colcount*10,parmcount=$li(metadata,3+cmdlen),pmdlen=parmcount*6,parminfo=$li(metadata,cmdlen+3,cmdlen+pmdlen+3)
+	set colinfo=$li(metadata,2,2+cmdlen)
+	RETURN 1 }
+IDKEYCheck(K1,lockonly=0,concurrency=-1) methodimpl {
+	s id=K1,exists=..%ExistsId(id) q:'exists $s('lockonly:$$Error^%apiOBJ(5797,$classname(),"IDKEY",id),1:1) s:concurrency=-1 concurrency=$select(..#DEFAULTCONCURRENCY="$zu(115,10)":$zu(115,10),1:$xecute("q "_..#DEFAULTCONCURRENCY)) if concurrency { s status=..%LockId(id,1) q:('status) status } if 'lockonly { s exists=..%ExistsId(id) d:concurrency ..%UnlockId(id,1,0) quit $s('exists:$$Error^%apiOBJ(5797,$classname(),"IDKEY",id),1:1) } else { d:concurrency ..%UnlockId(id,1,0) q 1 }
+}
+IDKEYDelete(K1,concurrency=-1) methodimpl {
+	Quit ..%DeleteId(.K1,concurrency) }
+IDKEYExists(K1,id="") methodimpl {
+	s id=K1 q ..%ExistsId(K1) }
+IDKEYOpen(K1,concurrency=-1,sc) methodimpl { s:'($d(sc)#2) sc=1
+	Quit ..%OpenId(.K1,concurrency,.sc) }
+zIDKEYSQLCheckUnique(pFromOrig=0,%pID,%pVals...) methodimpl
+ QUIT $$Error^%apiOBJ(5758,"%Persistent::IDKEYSQLCheckUnique")
+zIDKEYSQLExists(pLockOnly=0,pLockMode=1,pUnlockRef,%pVal...) methodimpl
+	// SQL Foreign Key validation entry point for Key IDKEY.  Called by FKeys that reference this Key to see if the row is defined
+	if pLockOnly>=0 { new id set id=%pVal(1) }
+	if pLockOnly>=0 { if '..%SQLGetLock(id,pLockMode,.pUnlockRef) { set sqlcode=-114,%msg=$$FormatMessage^%occMessages(,"%SQL.Filer","SQLFiler39",,"data"_"."_"patient"_":"_"IDKEY") RETURN 0 } }
+	if pLockOnly<1 {
+		new exists set exists=$d(^data.patientD(%pVal(1))) RETURN:pLockOnly=-1 exists
+		do:'$g(pUnlockRef) ..%SQLReleaseLock(id,pLockMode) RETURN exists
+	}
+	else { do:'$g(pUnlockRef) ..%SQLReleaseLock(id,pLockMode) RETURN 1 }
+	Return
+zIDKEYSQLFindPKeyByConstraint(%con) methodimpl
+ QUIT $$Error^%apiOBJ(5758,"%Persistent::IDKEYSQLFindPKeyByConstraint")
+zIDKEYSQLFindRowIDByConstraint(%con,pInternal=0) methodimpl
+ QUIT $$Error^%apiOBJ(5758,"%Persistent::IDKEYSQLFindRowIDByConstraint")
+IPPIdxExists(K1,id="") [ K1,SQLCODE,id ] methodimpl { New %ROWCOUNT,%ROWID,%msg,SQLCODE 
+	 ;---&sql(SELECT %ID INTO :id FROM data.patient WHERE (:K1 is not null and IPP = :K1) OR (:K1 IS NULL AND IPP IS NULL))
+ 	 ;--- ** SQL PUBLIC Variables: %ROWCOUNT, %ROWID, %msg, K1, SQLCODE, id
+	try { d $classmethod("%sqlcq."_$tr($namespace,"%_-$@:/\[]^ .","pudssssssssss")_$case($zu(115,2),0:".u",1:".x",3:".v",:"."_$zu(115,2))_"E87yq8i5wG1HtJo1G1HDo6Ck6As","%New") } catch { if ($ze["<CLASS DOES NOT EXIST>"||($ze["<NOROUTINE>"))&&($ze[("%sqlcq."_$tr($namespace,"%_-$@:/\[]^ .","pudssssssssss")_$case($zu(115,2),0:".u",1:".x",3:".v",:"."_$zu(115,2))_"E87yq8i5wG1HtJo1G1HDo6Ck6As"))||($ze["<ZSQLU>") { d %0dsqlH } else { throw } }
+	Quit $select('SQLCODE:1,1:0) }
+ q
+%0dsqlH	n %xxsql
+	s %xxsql("S",1)="SELECT %ID INTO :id FROM data . patient WHERE ( :K1 IS NOT NULL AND IPP = :K1 ) OR ( :K1 IS NULL AND IPP IS NULL )"
+	s %xxsql("M","%occSqlfuncinc")=$c(1),%xxsql("M","ALLOCGVEC")=$c(1),%xxsql("M","CACHENAMES")="",%xxsql("M","FORKNETDMN")=$c(1)
+	s %xxsql("M","HASHLOCK")=$c(1),%xxsql("M","NETNEWHASH")=$c(1),%xxsql("M","SOAP12ENCns")="0"_$c(1,1)_"0"_$c(1)_"""http://www.w3.org/2003/05/soap-encoding"""
+	s %xxsql("M","USEDIRCACHE")=$c(1),%xxsql("M","USEGCNT")=2,%xxsql("M","USEGOFF")=$c(1),%xxsql("M","USELOST")=$c(1),%xxsql("M","ZVERSION")=$c(1)
+	s %xxsql("I","%PVA")="",%xxsql("I","%callout")="",%xxsql("I","%jsonMap")="",%xxsql("I","%occSqlfunc")="",%xxsql("I","%sySystem")=""
+	s %xxsql("I","%systemInclude")="",%xxsql("I","%xmlMap")="",%xxsql("NS")="TRAINING",%xxsql("PToolsCTI")=$LB(,"-1:0:0::0:1")
+	do BuildQuery^%SYS.SQLSRV(.%xxsql,$lb("Logical","","","data",0,"",),,"data.patient.CLS")
+	return:$g(%IRISSQLCachedCompileOnly)
+	if $g(SQLCODE) { try { set id="" } catch {} }
+	return
+zCubeDeleteExecute(%oper=0,pNew,pOld,pChanged,%ok,%msg) methodimpl
+	Do ##class(training.analytics.CubeSync).Delete(pNew(1))
+	QUIT
+zCubeInsertExecute(%oper=0,pNew,pOld,pChanged,%ok,%msg) methodimpl
+	Do ##class(training.analytics.CubeSync).Process(pNew(1))
+	QUIT
+zCubeUpdateExecute(%oper=0,pNew,pOld,pChanged,%ok,%msg) methodimpl
+	Do ##class(training.analytics.CubeSync).Process(pNew(1))
+	QUIT
+%sqllistUCQ(t) public	{
+	s t("%0dsqlA")="",t("%0dsqlD")="",t("%0dsqlH")=""
+}

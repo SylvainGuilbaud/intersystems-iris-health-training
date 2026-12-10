@@ -1,0 +1,620 @@
+ROUTINE training.analytics.PatientCube.1 [Type=INT,Generated]
+ ;training.analytics.PatientCube.1
+ ;Generated for class training.analytics.PatientCube.  Do NOT edit. 12/10/2026 12:05:21PM
+ ;;6A4F5733;training.analytics.PatientCube
+ ;
+%BuildFactTable(pVerbose=0,pFactList="") methodimpl {
+ Set tSC = ..%OnBuildCube(pFactList)
+ If ('tSC) Quit tSC
+ Set tSC = ##class(training.analytics.PatientCube.Fact).%BuildAllFacts(pVerbose,pFactList)
+ If ('tSC) Quit tSC
+ Set tSC = ..%KillCache()
+ Quit tSC }
+%CheckSourceId(pSourceId,pVerbose=0,pStatus) methodimpl {
+ Quit ##class(training.analytics.PatientCube.Fact).%CheckSourceId(pSourceId,pVerbose,.pStatus)
+}
+%DeleteFact(pSourceId) methodimpl {
+ Set tSC = ##class(training.analytics.PatientCube.Fact).%DeleteFact(pSourceId,.tFactId)
+ If ('tSC) Quit tSC
+ Set:(tFactId'="") tChunks(tFactId\64000+1)=""
+ Set tSC = ##class(%DeepSee.Query.Engine).%InvalidateBuckets("PATIENTREFERENTIEL","training.analytics.PatientCube.Fact",.tChunks)
+ If ('tSC) Quit tSC
+ Set tTimeStamp = $I(^DeepSee.Cache.Results("PATIENTREFERENTIEL"))
+ Quit tSC }
+%GetCountCaption() methodimpl {
+ Quit "Nombre de patients" }
+%GetCountName() methodimpl {
+ Quit "Patients" }
+%GetCubeCaption() methodimpl {
+ Quit "Référentiel patient" }
+%GetCubeName() methodimpl {
+ Quit "PatientReferentiel" }
+%GetLevelMemberCaption(pDimNo,pHierNo,pLevelNo,pName) methodimpl {
+ Set pName = $zu(28,pName,5)
+ Quit "" }
+%GetListingCaption(pListing) methodimpl {
+ Set pListing = $zu(28,pListing,5)
+ If ("DÉTAIL"=pListing) {
+  Quit "Détail des patients"
+ }
+ Quit "" }
+%GetListingDescription(pListing) methodimpl {
+ Set pListing = $zu(28,pListing,5)
+ If ("DÉTAIL"=pListing) {
+  Quit ""
+ }
+ Quit "" }
+%GetListingFieldCaption(pField) methodimpl {
+ Set pField = $zu(28,pField,5)
+ Quit "" }
+%GetListingFieldDescription(pField) methodimpl {
+ Set pField = $zu(28,pField,5)
+ Quit "" }
+%GetMemberCaption(pDimName,pHierName="",pLevelName="",pPropName="") methodimpl {
+ Set tCaption = ""
+ Set pDimName = $zu(28,pDimName,5)
+ Set pHierName = $zu(28,pHierName,5)
+ Set pLevelName = $zu(28,pLevelName,5)
+ Set pPropName = $zu(28,pPropName,5)
+ If ($G(%dsCaptionContext)'="") {
+  If (pDimName'="") {
+   If (pHierName="") {
+    Set tCaption = $G(^DeepSee.Captions(%dsCaptionContext,"PATIENTREFERENTIEL",pDimName))
+   }
+   Else {
+    If (pLevelName="") {
+     Set tCaption = $G(^DeepSee.Captions(%dsCaptionContext,"PATIENTREFERENTIEL",pDimName,pHierName))
+    }
+    Else {
+     If (pPropName="") {
+      Set tCaption = $G(^DeepSee.Captions(%dsCaptionContext,"PATIENTREFERENTIEL",pDimName,pHierName,pLevelName))
+     }
+     Else {
+      Set tCaption = $G(^DeepSee.Captions(%dsCaptionContext,"PATIENTREFERENTIEL",pDimName,pHierName,pLevelName,pPropName))
+     }
+    }
+   }
+  }
+ If (tCaption'="") Quit tCaption
+ }
+ If (pDimName = "MEASURES") {
+  Set tCountName = ..%GetCountName()
+  If (pHierName = $zu(28,tCountName,5)) {
+   Set tCountCaption = ..%GetCountCaption()
+   Quit $S(tCountCaption="":$S(tCountName="%COUNT":"Count",1:tCountName),1:tCountCaption)
+  }
+ }
+ If (pDimName="%SEARCH") {
+  If ((pHierName="")&&(pLevelName="")) { Quit "%Search" }
+  ElseIf (pHierName="%SEARCH") {
+   If (pLevelName="") { Quit "%Search" }
+   ElseIf (pLevelName="%SEARCH") {
+     Quit "%Search"
+    }
+  }
+ }
+ ElseIf (pDimName="CREATION") {
+  If ((pHierName="")&&(pLevelName="")) { Quit "Création" }
+  ElseIf (pHierName="H1") {
+   If (pLevelName="") { Quit "H1" }
+   ElseIf (pLevelName="ANNEE") {
+     Quit "Année"
+    }
+   ElseIf (pLevelName="JOUR") {
+     Quit "Jour"
+    }
+   ElseIf (pLevelName="MOIS") {
+     Quit "Mois"
+    }
+  }
+  ElseIf (pHierName="TOUTES LES DATES") {
+   If (pLevelName="") { Quit "Toutes les dates" }
+  }
+ }
+ ElseIf (pDimName="GEOGRAPHIE") {
+  If ((pHierName="")&&(pLevelName="")) { Quit "Domicile" }
+  ElseIf (pHierName="H1") {
+   If (pLevelName="") { Quit "H1" }
+   ElseIf (pLevelName="DEPARTEMENT") {
+     Quit "Département"
+    }
+   ElseIf (pLevelName="VILLE") {
+     Quit "Ville"
+    }
+  }
+  ElseIf (pHierName="TOUS LES DOMICILES") {
+   If (pLevelName="") { Quit "Tous les domiciles" }
+  }
+ }
+ ElseIf (pDimName="HEUREMAJ") {
+  If ((pHierName="")&&(pLevelName="")) { Quit "Heure de mise à jour" }
+  ElseIf (pHierName="H1") {
+   If (pLevelName="") { Quit "H1" }
+   ElseIf (pLevelName="HEURE") {
+     Quit "Heure"
+    }
+  }
+  ElseIf (pHierName="TOUTES LES HEURES") {
+   If (pLevelName="") { Quit "Toutes les heures" }
+  }
+ }
+ ElseIf (pDimName="MEASURES") {
+  If ((pHierName="")&&(pLevelName="")) { Quit "" }
+  ElseIf (pHierName="AGE") {
+   If (pLevelName="") { Quit "Âge moyen (ans)" }
+  }
+  ElseIf (pHierName="DECEDES") {
+   If (pLevelName="") { Quit "Patients décédés" }
+  }
+  ElseIf (pHierName="TEMPORAIRES") {
+   If (pLevelName="") { Quit "Identités temporaires" }
+  }
+ }
+ ElseIf (pDimName="MISEAJOUR") {
+  If ((pHierName="")&&(pLevelName="")) { Quit "Dernière mise à jour" }
+  ElseIf (pHierName="H1") {
+   If (pLevelName="") { Quit "H1" }
+   ElseIf (pLevelName="ANNEE") {
+     Quit "Année"
+    }
+   ElseIf (pLevelName="JOUR") {
+     Quit "Jour"
+    }
+   ElseIf (pLevelName="MOIS") {
+     Quit "Mois"
+    }
+  }
+  ElseIf (pHierName="TOUTES LES DATES") {
+   If (pLevelName="") { Quit "Toutes les dates" }
+  }
+ }
+ ElseIf (pDimName="NATIONALITE") {
+  If ((pHierName="")&&(pLevelName="")) { Quit "Nationalité" }
+  ElseIf (pHierName="H1") {
+   If (pLevelName="") { Quit "H1" }
+   ElseIf (pLevelName="NATIONALITE") {
+     Quit "Nationalité"
+    }
+  }
+  ElseIf (pHierName="TOUTES LES NATIONALITÉS") {
+   If (pLevelName="") { Quit "Toutes les nationalités" }
+  }
+ }
+ ElseIf (pDimName="SEXE") {
+  If ((pHierName="")&&(pLevelName="")) { Quit "Sexe" }
+  ElseIf (pHierName="H1") {
+   If (pLevelName="") { Quit "H1" }
+   ElseIf (pLevelName="SEXE") {
+     Quit "Sexe"
+    }
+  }
+  ElseIf (pHierName="TOUS LES SEXES") {
+   If (pLevelName="") { Quit "Tous les sexes" }
+  }
+ }
+ ElseIf (pDimName="STATUT") {
+  If ((pHierName="")&&(pLevelName="")) { Quit "Statut de l'identité" }
+  ElseIf (pHierName="H1") {
+   If (pLevelName="") { Quit "H1" }
+   ElseIf (pLevelName="STATUT") {
+     Quit "Statut"
+    }
+  }
+  ElseIf (pHierName="TOUS LES STATUTS") {
+   If (pLevelName="") { Quit "Tous les statuts" }
+  }
+ }
+ ElseIf (pDimName="TRANCHEAGE") {
+  If ((pHierName="")&&(pLevelName="")) { Quit "Tranche d'âge" }
+  ElseIf (pHierName="H1") {
+   If (pLevelName="") { Quit "H1" }
+   ElseIf (pLevelName="TRANCHEAGE") {
+     Quit "Tranche d'âge"
+    }
+  }
+  ElseIf (pHierName="TOUS LES ÂGES") {
+   If (pLevelName="") { Quit "Tous les âges" }
+  }
+ }
+ Quit tCaption }
+%GetMemberDescription(pDimName,pHierName="",pLevelName="",pPropName="") methodimpl {
+ Set tDescription = ""
+ Set pDimName = $zu(28,pDimName,5)
+ Set pHierName = $zu(28,pHierName,5)
+ Set pLevelName = $zu(28,pLevelName,5)
+ Set pPropName = $zu(28,pPropName,5)
+ If (pDimName="%SEARCH") {
+  If ((pHierName="")&&(pLevelName="")) { Quit "%Search" }
+  ElseIf (pHierName="%SEARCH") {
+   If (pLevelName="") { Quit "%Search" }
+   ElseIf (pLevelName="%SEARCH") {
+     Quit "%Search"
+    }
+  }
+ }
+ ElseIf (pDimName="CREATION") {
+  If ((pHierName="")&&(pLevelName="")) { Quit "" }
+  ElseIf (pHierName="H1") {
+   If (pLevelName="") { Quit "" }
+   ElseIf (pLevelName="ANNEE") {
+     Quit ""
+    }
+   ElseIf (pLevelName="JOUR") {
+     Quit ""
+    }
+   ElseIf (pLevelName="MOIS") {
+     Quit ""
+    }
+  }
+ }
+ ElseIf (pDimName="GEOGRAPHIE") {
+  If ((pHierName="")&&(pLevelName="")) { Quit "" }
+  ElseIf (pHierName="H1") {
+   If (pLevelName="") { Quit "" }
+   ElseIf (pLevelName="DEPARTEMENT") {
+     Quit ""
+    }
+   ElseIf (pLevelName="VILLE") {
+     Quit ""
+    }
+  }
+ }
+ ElseIf (pDimName="HEUREMAJ") {
+  If ((pHierName="")&&(pLevelName="")) { Quit "" }
+  ElseIf (pHierName="H1") {
+   If (pLevelName="") { Quit "" }
+   ElseIf (pLevelName="HEURE") {
+     Quit ""
+    }
+  }
+ }
+ ElseIf (pDimName="MEASURES") {
+  If ((pHierName="")&&(pLevelName="")) { Quit "" }
+  ElseIf (pHierName="AGE") {
+   If (pLevelName="") { Quit "" }
+  }
+  ElseIf (pHierName="DECEDES") {
+   If (pLevelName="") { Quit "" }
+  }
+  ElseIf (pHierName="TEMPORAIRES") {
+   If (pLevelName="") { Quit "" }
+  }
+ }
+ ElseIf (pDimName="MISEAJOUR") {
+  If ((pHierName="")&&(pLevelName="")) { Quit "" }
+  ElseIf (pHierName="H1") {
+   If (pLevelName="") { Quit "" }
+   ElseIf (pLevelName="ANNEE") {
+     Quit ""
+    }
+   ElseIf (pLevelName="JOUR") {
+     Quit ""
+    }
+   ElseIf (pLevelName="MOIS") {
+     Quit ""
+    }
+  }
+ }
+ ElseIf (pDimName="NATIONALITE") {
+  If ((pHierName="")&&(pLevelName="")) { Quit "" }
+  ElseIf (pHierName="H1") {
+   If (pLevelName="") { Quit "" }
+   ElseIf (pLevelName="NATIONALITE") {
+     Quit ""
+    }
+  }
+ }
+ ElseIf (pDimName="SEXE") {
+  If ((pHierName="")&&(pLevelName="")) { Quit "" }
+  ElseIf (pHierName="H1") {
+   If (pLevelName="") { Quit "" }
+   ElseIf (pLevelName="SEXE") {
+     Quit ""
+    }
+  }
+ }
+ ElseIf (pDimName="STATUT") {
+  If ((pHierName="")&&(pLevelName="")) { Quit "" }
+  ElseIf (pHierName="H1") {
+   If (pLevelName="") { Quit "" }
+   ElseIf (pLevelName="STATUT") {
+     Quit ""
+    }
+  }
+ }
+ ElseIf (pDimName="TRANCHEAGE") {
+  If ((pHierName="")&&(pLevelName="")) { Quit "" }
+  ElseIf (pHierName="H1") {
+   If (pLevelName="") { Quit "" }
+   ElseIf (pLevelName="TRANCHEAGE") {
+     Quit ""
+    }
+  }
+ }
+ Quit tDescription }
+%GetModel() methodimpl {
+ Set tCube1 = ""
+ Set tCube1 = ##class(%DeepSee.Model.cube).%New()
+ Set tCube1.countMeasureCaption="Nombre de patients"
+ Set tCube1.countMeasureName="Patients"
+ Set tCube1.defaultListing="Détail"
+ Set tCube1.description="Un fait par patient du référentiel (data.patient), mis à jour en temps réel par les flux ADT / ORU."
+ Set dmnsn2 = ##class(%DeepSee.Model.dimension).%New()
+ Set dmnsn2.allCaption="Tous les statuts"
+ Set dmnsn2.displayName="Statut de l'identité"
+ Set hrrchy3 = ##class(%DeepSee.Model.hierarchy).%New()
+ Set lvl4 = ##class(%DeepSee.Model.level).%New()
+ Set lvl4.displayName="Statut"
+ Set lvl4.name="Statut"
+ Set lvl4.sourceProperty="status"
+ Do hrrchy3.levels.Insert(lvl4)
+ Set hrrchy3.name="H1"
+ Do dmnsn2.hierarchies.Insert(hrrchy3)
+ Set dmnsn2.name="Statut"
+ Do tCube1.dimensions.Insert(dmnsn2)
+ Set dmnsn2 = ##class(%DeepSee.Model.dimension).%New()
+ Set dmnsn2.allCaption="Tous les sexes"
+ Set dmnsn2.displayName="Sexe"
+ Set hrrchy3 = ##class(%DeepSee.Model.hierarchy).%New()
+ Set lvl4 = ##class(%DeepSee.Model.level).%New()
+ Set lvl4.displayName="Sexe"
+ Set lvl4.name="Sexe"
+ Set lvl4.sourceExpression="##class(training.analytics.PatientCube).Sex(%source.sex)"
+ Do hrrchy3.levels.Insert(lvl4)
+ Set hrrchy3.name="H1"
+ Do dmnsn2.hierarchies.Insert(hrrchy3)
+ Set dmnsn2.name="Sexe"
+ Do tCube1.dimensions.Insert(dmnsn2)
+ Set dmnsn2 = ##class(%DeepSee.Model.dimension).%New()
+ Set dmnsn2.allCaption="Tous les âges"
+ Set dmnsn2.displayName="Tranche d'âge"
+ Set hrrchy3 = ##class(%DeepSee.Model.hierarchy).%New()
+ Set lvl4 = ##class(%DeepSee.Model.level).%New()
+ Set lvl4.displayName="Tranche d'âge"
+ Set lvl4.name="TrancheAge"
+ Set lvl4.sourceExpression="##class(training.analytics.PatientCube).AgeGroup(%source.DOB,%source.DOD)"
+ Do hrrchy3.levels.Insert(lvl4)
+ Set hrrchy3.name="H1"
+ Do dmnsn2.hierarchies.Insert(hrrchy3)
+ Set dmnsn2.name="TrancheAge"
+ Do tCube1.dimensions.Insert(dmnsn2)
+ Set dmnsn2 = ##class(%DeepSee.Model.dimension).%New()
+ Set dmnsn2.allCaption="Toutes les nationalités"
+ Set dmnsn2.displayName="Nationalité"
+ Set hrrchy3 = ##class(%DeepSee.Model.hierarchy).%New()
+ Set lvl4 = ##class(%DeepSee.Model.level).%New()
+ Set lvl4.displayName="Nationalité"
+ Set lvl4.name="Nationalite"
+ Set lvl4.sourceProperty="nationality"
+ Do hrrchy3.levels.Insert(lvl4)
+ Set hrrchy3.name="H1"
+ Do dmnsn2.hierarchies.Insert(hrrchy3)
+ Set dmnsn2.name="Nationalite"
+ Do tCube1.dimensions.Insert(dmnsn2)
+ Set dmnsn2 = ##class(%DeepSee.Model.dimension).%New()
+ Set dmnsn2.allCaption="Tous les domiciles"
+ Set dmnsn2.displayName="Domicile"
+ Set hrrchy3 = ##class(%DeepSee.Model.hierarchy).%New()
+ Set lvl4 = ##class(%DeepSee.Model.level).%New()
+ Set lvl4.displayName="Département"
+ Set lvl4.name="Departement"
+ Set lvl4.sourceExpression="##class(training.analytics.PatientCube).Department(%source.homeAddress.PostalCode)"
+ Do hrrchy3.levels.Insert(lvl4)
+ Set lvl4 = ##class(%DeepSee.Model.level).%New()
+ Set lvl4.displayName="Ville"
+ Set lvl4.name="Ville"
+ Set lvl4.sourceProperty="homeAddress.City"
+ Do hrrchy3.levels.Insert(lvl4)
+ Set hrrchy3.name="H1"
+ Do dmnsn2.hierarchies.Insert(hrrchy3)
+ Set dmnsn2.name="Geographie"
+ Do tCube1.dimensions.Insert(dmnsn2)
+ Set dmnsn2 = ##class(%DeepSee.Model.dimension).%New()
+ Set dmnsn2.allCaption="Toutes les dates"
+ Set dmnsn2.calendar="gregorian"
+ Set dmnsn2.displayName="Création"
+ Set hrrchy3 = ##class(%DeepSee.Model.hierarchy).%New()
+ Set lvl4 = ##class(%DeepSee.Model.level).%New()
+ Set lvl4.displayName="Année"
+ Set lvl4.name="Annee"
+ Set lvl4.timeFunction="Year"
+ Do hrrchy3.levels.Insert(lvl4)
+ Set lvl4 = ##class(%DeepSee.Model.level).%New()
+ Set lvl4.displayName="Mois"
+ Set lvl4.name="Mois"
+ Set lvl4.timeFunction="MonthYear"
+ Do hrrchy3.levels.Insert(lvl4)
+ Set lvl4 = ##class(%DeepSee.Model.level).%New()
+ Set lvl4.displayName="Jour"
+ Set lvl4.name="Jour"
+ Set lvl4.timeFunction="DayMonthYear"
+ Do hrrchy3.levels.Insert(lvl4)
+ Set hrrchy3.name="H1"
+ Do dmnsn2.hierarchies.Insert(hrrchy3)
+ Set dmnsn2.name="Creation"
+ Set dmnsn2.sourceProperty="createdAt"
+ Set dmnsn2.type="time"
+ Do tCube1.dimensions.Insert(dmnsn2)
+ Set dmnsn2 = ##class(%DeepSee.Model.dimension).%New()
+ Set dmnsn2.allCaption="Toutes les dates"
+ Set dmnsn2.calendar="gregorian"
+ Set dmnsn2.displayName="Dernière mise à jour"
+ Set hrrchy3 = ##class(%DeepSee.Model.hierarchy).%New()
+ Set lvl4 = ##class(%DeepSee.Model.level).%New()
+ Set lvl4.displayName="Année"
+ Set lvl4.name="Annee"
+ Set lvl4.timeFunction="Year"
+ Do hrrchy3.levels.Insert(lvl4)
+ Set lvl4 = ##class(%DeepSee.Model.level).%New()
+ Set lvl4.displayName="Mois"
+ Set lvl4.name="Mois"
+ Set lvl4.timeFunction="MonthYear"
+ Do hrrchy3.levels.Insert(lvl4)
+ Set lvl4 = ##class(%DeepSee.Model.level).%New()
+ Set lvl4.displayName="Jour"
+ Set lvl4.name="Jour"
+ Set lvl4.timeFunction="DayMonthYear"
+ Do hrrchy3.levels.Insert(lvl4)
+ Set hrrchy3.name="H1"
+ Do dmnsn2.hierarchies.Insert(hrrchy3)
+ Set dmnsn2.name="MiseAJour"
+ Set dmnsn2.sourceProperty="updatedAt"
+ Set dmnsn2.type="time"
+ Do tCube1.dimensions.Insert(dmnsn2)
+ Set dmnsn2 = ##class(%DeepSee.Model.dimension).%New()
+ Set dmnsn2.allCaption="Toutes les heures"
+ Set dmnsn2.calendar="gregorian"
+ Set dmnsn2.displayName="Heure de mise à jour"
+ Set hrrchy3 = ##class(%DeepSee.Model.hierarchy).%New()
+ Set lvl4 = ##class(%DeepSee.Model.level).%New()
+ Set lvl4.displayName="Heure"
+ Set lvl4.name="Heure"
+ Set lvl4.timeFunction="HourNumber"
+ Do hrrchy3.levels.Insert(lvl4)
+ Set hrrchy3.name="H1"
+ Do dmnsn2.hierarchies.Insert(hrrchy3)
+ Set dmnsn2.name="HeureMaj"
+ Set dmnsn2.sourceProperty="updatedAt"
+ Set dmnsn2.type="time"
+ Do tCube1.dimensions.Insert(dmnsn2)
+ Set tCube1.displayName="Référentiel patient"
+ Set lstng2 = ##class(%DeepSee.Model.listing).%New()
+ Set lstng2.displayName="Détail des patients"
+ Set lstng2.fieldList="IPP,lastName AS Nom,firstName AS Prenom,status AS Statut,%EXTERNAL(DOB) AS Naissance,homeAddress_City AS Ville,createdAt AS Cree,updatedAt AS MisAJour"
+ Set lstng2.name="Détail"
+ Set lstng2.orderBy="updatedAt DESC"
+ Do tCube1.listings.Insert(lstng2)
+ Set msr2 = ##class(%DeepSee.Model.measure).%New()
+ Set msr2.aggregate="AVG"
+ Set msr2.displayName="Âge moyen (ans)"
+ Set msr2.name="Age"
+ Set msr2.scale=1
+ Set msr2.sourceExpression="##class(training.analytics.PatientCube).Age(%source.DOB,%source.DOD)"
+ Set msr2.type="number"
+ Do tCube1.measures.Insert(msr2)
+ Set msr2 = ##class(%DeepSee.Model.measure).%New()
+ Set msr2.aggregate="SUM"
+ Set msr2.displayName="Identités temporaires"
+ Set msr2.name="Temporaires"
+ Set msr2.sourceProperty="isTemporary"
+ Set msr2.type="integer"
+ Do tCube1.measures.Insert(msr2)
+ Set msr2 = ##class(%DeepSee.Model.measure).%New()
+ Set msr2.aggregate="SUM"
+ Set msr2.displayName="Patients décédés"
+ Set msr2.name="Decedes"
+ Set msr2.sourceExpression="$Select(%source.DOD'="""":1,1:0)"
+ Set msr2.type="integer"
+ Do tCube1.measures.Insert(msr2)
+ Set tCube1.name="PatientReferentiel"
+ Set tCube1.nullReplacement="Non renseigné"
+ Set tCube1.owner="_SYSTEM"
+ Set tCube1.sourceClass="data.patient"
+ Quit tCube1 }
+%GetRelationshipId(pRelationName,pKey,pID) methodimpl {
+ Set (pStartId,pEndId)=""
+ Set tSC = 1
+ Set pID = ""
+ Quit tSC }
+%GetSourceIds(pStartId,pEndId) [ SQLCODE,pEndId,pStartId ] methodimpl { New %ROWCOUNT,%ROWID,%msg,SQLCODE 
+ Set (pStartId,pEndId)=""
+ Set tSC = 1
+  ;---&sql(SELECT MIN(%ID),MAX(%ID) INTO :pStartId,:pEndId FROM data.patient)
+   ;--- ** SQL PUBLIC Variables: %ROWCOUNT, %ROWID, %msg, SQLCODE, pEndId, pStartId
+ try { d $classmethod("%sqlcq."_$tr($namespace,"%_-$@:/\[]^ .","pudssssssssss")_$case($zu(115,2),0:".u",1:".x",3:".v",:"."_$zu(115,2))_"EAfZh1jmOL3SqmoMHJTHIEUTDmn","%New") } catch { if ($ze["<CLASS DOES NOT EXIST>"||($ze["<NOROUTINE>"))&&($ze[("%sqlcq."_$tr($namespace,"%_-$@:/\[]^ .","pudssssssssss")_$case($zu(115,2),0:".u",1:".x",3:".v",:"."_$zu(115,2))_"EAfZh1jmOL3SqmoMHJTHIEUTDmn"))||($ze["<ZSQLU>") { d %0dsqlA } else { throw } }
+ If (pStartId="")&&(pEndId="") {
+   ;---&sql(SELECT TOP 1 %ID FROM data.patient WHERE %NOINDEX %ID IS NOT NULL)
+    ;--- ** SQL PUBLIC Variables: %ROWCOUNT, %ROWID, %msg, SQLCODE
+  try { d $classmethod("%sqlcq."_$tr($namespace,"%_-$@:/\[]^ .","pudssssssssss")_$case($zu(115,2),0:".u",1:".x",3:".v",:"."_$zu(115,2))_"EEJWLiBNczI022qiZpP2StsHNKk","%New") } catch { if ($ze["<CLASS DOES NOT EXIST>"||($ze["<NOROUTINE>"))&&($ze[("%sqlcq."_$tr($namespace,"%_-$@:/\[]^ .","pudssssssssss")_$case($zu(115,2),0:".u",1:".x",3:".v",:"."_$zu(115,2))_"EEJWLiBNczI022qiZpP2StsHNKk"))||($ze["<ZSQLU>") { d %0dsqlC } else { throw } }
+  If (+$G(%ROWCOUNT)>0) {		// DTB495 - Double check that there are in fact zero source records.
+ Quit $$Error^%apiOBJ(5001,"Failure to determine first and last IDs in source table 'data.patient'. Check indices on the source.")
+  }
+ }
+ Quit tSC }
+%0dsqlA	n %xxsql
+	s %xxsql("S",1)="SELECT MIN ( %ID ) , MAX ( %ID ) INTO :pStartId , :pEndId FROM data . patient"
+	s %xxsql("I","%DeepSee")="",%xxsql("I","%occUtility")="",%xxsql("I","%systemInclude")="",%xxsql("NS")="TRAINING",%xxsql("PToolsCTI")=$LB(,"-1:0:0::0:1")
+	do BuildQuery^%SYS.SQLSRV(.%xxsql,$lb("Logical","","","training.analytics",0,"",),,"training.analytics.PatientCube.CLS")
+	return:$g(%IRISSQLCachedCompileOnly)
+	if $g(SQLCODE) { try { set pStartId="",pEndId="" } catch {} }
+	return
+%0dsqlC	n %xxsql
+	s %xxsql("S",1)="SELECT TOP 1 %ID FROM data . patient WHERE %NOINDEX %ID IS NOT NULL"
+	s %xxsql("I","%DeepSee")="",%xxsql("I","%occUtility")="",%xxsql("I","%systemInclude")="",%xxsql("NS")="TRAINING",%xxsql("PToolsCTI")=$LB(,"-1:0:0::0:1")
+	do BuildQuery^%SYS.SQLSRV(.%xxsql,$lb("Logical","","","training.analytics",0,"",),,"training.analytics.PatientCube.CLS")
+	return
+%GetSourceInfo(pInfo) methodimpl {
+ Kill pInfo
+ Set pInfo("sourceType") = "persistent"
+ Set pInfo("sourceClass") = "data.patient"
+ Set pInfo("maxFacts") = ""
+ Set pInfo("dstime") = ""
+ Set pInfo("dsinterval") = ""
+ Set pInfo("idkey") = "IDKEY"
+ Set pInfo("posint") = 1
+ Quit 1 }
+%InjectFact(pFactId,pValues,pDimensionsOnly=0,pFactList="") methodimpl {
+ Set tSC = 1
+ Set tFactList = $S($ListValid(pFactList):pFactList,1:$ListFromString(pFactList,","))
+ Set tSC = ##class(training.analytics.PatientCube.Fact).%InjectFact(.pFactId,.pValues,.tChunks,pDimensionsOnly,tFactList)
+ If ('tSC) Quit tSC
+ If ('pDimensionsOnly) {
+  Set tSC = ##class(%DeepSee.Query.Engine).%InvalidateBuckets("PATIENTREFERENTIEL","training.analytics.PatientCube.Fact",.tChunks)
+  If ('tSC) Quit tSC
+  Set tTimeStamp = $I(^DeepSee.Cache.Results("PATIENTREFERENTIEL"))
+ }
+ Quit tSC }
+%KillFacts() methodimpl {
+ Set tSC = 1
+ Try {
+ Do ##class(training.analytics.PatientCube.Star167485021).%KillExtent()
+ Do ##class(training.analytics.PatientCube.Star652208743).%KillExtent()
+ Do ##class(training.analytics.PatientCube.Star989562357).%KillExtent()
+ Do ##class(training.analytics.PatientCube.StarCityViahomeAddress).%KillExtent()
+ Do ##class(training.analytics.PatientCube.Starnationality).%KillExtent()
+ Do ##class(training.analytics.PatientCube.Starstatus).%KillExtent()
+ do ##class(%DeepSee.ComputedDimension.SQL).%OnKillFacts("PatientReferentiel", 1, 1, 1, 1)
+ Set tSC = ..%KillCache()
+ If ('tSC) Quit
+ Set tSC = ##class(training.analytics.PatientCube.Fact).%KillExtent()
+ If ('tSC) Quit
+ Kill ^DeepSee.Index("PATIENTREFERENTIEL","%sourceId")
+ Kill ^DeepSee.Index("PATIENTREFERENTIEL","%sourceIdReverse")
+ Kill ^DeepSee.Index("PATIENTREFERENTIEL",-1)
+ Kill ^DeepSee.FactS("TRAINING.ANALYTICS.PATIENTCUBE.FACT")
+ Kill ^DeepSee.FactRelation("PATIENTREFERENTIEL")
+ Kill ^DeepSee.Update("cubes","PATIENTREFERENTIEL")
+ Set tSC = ##class(training.analytics.PatientCube.Fact).%OnKillFacts()
+ If ('tSC) Quit
+ Set tSC = ..%OnKillFacts()
+ If ('tSC) Quit
+ }
+  Catch(ex) {
+  Set tSC = ex.AsStatus()
+ }
+ Quit tSC }
+%UpdateFacts(pStartId,pEndId="",pBatchMode=0,pVerbose=0,pTaskGroup="",pUpdates,pRefProp="",pRefID="",pDimTables) methodimpl {
+ Set tSC = 1
+ Set tSC = ##class(training.analytics.PatientCube.Fact).%UpdateFacts(pStartId,pEndId,pBatchMode,.tChunks, pVerbose,pTaskGroup,.pUpdates,pRefProp,pRefID,.pDimTables)
+ If ('tSC) Quit tSC
+ Set tSC = ##class(%DeepSee.Query.Engine).%InvalidateBuckets("PATIENTREFERENTIEL","training.analytics.PatientCube.Fact",.tChunks)
+ If ('tSC) Quit tSC
+ Set tTimeStamp = $I(^DeepSee.Cache.Results("PATIENTREFERENTIEL"))
+ Quit tSC }
+%UpdateFactsList(pFactList="",pStartId,pEndId="",pBatchMode=0,pVerbose=0,pTaskGroup="",pUpdates,pRefProp="",pRefID="",pDimTables) methodimpl {
+ Quit $$Error^%apiOBJ(5001,"%UpdateFactsList cannot be called without enabling namedFactNums for this cube.") }
+Age(pDOB,pDOD) methodimpl {
+	Quit:pDOB="" ""
+	Quit (($Select(pDOD'="":pDOD,1:+$Horolog)-pDOB)\365.25) }
+AgeGroup(pDOB,pDOD) methodimpl {
+	Set tAge=..Age(pDOB,pDOD)
+	Quit:tAge="" "Non renseigné"
+	Quit $Select(tAge<18:"0-17 ans",tAge<40:"18-39 ans",tAge<65:"40-64 ans",tAge<80:"65-79 ans",1:"80 ans et plus") }
+Department(pPostalCode) methodimpl {
+	Quit:pPostalCode="" "Non renseigné"
+	Quit $Extract(pPostalCode,1,$Select($Extract(pPostalCode,1,2)>96:3,1:2)) }
+Sex(pSex) methodimpl {
+	Quit $Case(pSex,1:"Homme",2:"Femme",3:"Indéterminé",:"Non renseigné") }
+%sqllistUCQ(t) public	{
+	s t("%0dsqlA")="",t("%0dsqlC")=""
+}

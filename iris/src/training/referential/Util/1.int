@@ -1,0 +1,114 @@
+ROUTINE training.referential.Util.1 [Type=INT,Generated]
+ ;training.referential.Util.1
+ ;Generated for class training.referential.Util.  Do NOT edit. 12/10/2026 11:56:27AM
+ ;;59686D67;training.referential.Util
+ ;
+Address(pMsg,pPart) methodimpl {
+	Set i = ..AddressIndex(pMsg)
+	Return:'i ""
+	Set tValue = $Case(pPart,
+		"Street": $Extract(..Pid(pMsg).GetValueAt("11(" _ i _ ").1"), 1, 38),
+		"City": $Extract(..Pid(pMsg).GetValueAt("11(" _ i _ ").3"), 1, 32),
+		"PostalCode": ..Pid(pMsg).GetValueAt("11(" _ i _ ").5"),
+		"Country": $Extract(..Pid(pMsg).GetValueAt("11(" _ i _ ").6"), 1, 38),
+		: "")
+	Return:(pPart = "PostalCode") $Select((tValue ? 5N): tValue, 1: "")
+	Return tValue }
+AddressIndex(pMsg) methodimpl {
+	Set tCount = +..Pid(pMsg).GetValueAt("11(*)")
+	Return:'tCount 0
+	For i = 1:1:tCount {
+		Return:(..Pid(pMsg).GetValueAt("11(" _ i _ ").7") = "H") i
+	}
+	Return 1 }
+BirthName(pMsg) methodimpl {
+	Set i = ..FindName(pMsg, "D")
+	Return $Select(i: $Extract(..Pid(pMsg).GetValueAt("5(" _ i _ ").1"), 1, 250), 1: "") }
+Date(pTimestamp) methodimpl {
+	Set tDate = $Extract(pTimestamp, 1, 8)
+	Return:(tDate '? 8N) ""
+	Return $ZDateH(tDate, 8, , , , , , , "") }
+EventType(pMsg) methodimpl {
+	Set tEvent = pMsg.GetValueAt("MSH:9.2")
+	Return $Select(tEvent '= "": tEvent, 1: pMsg.GetValueAt("EVN:1")) }
+FindIdentifier(pMsg,pType) methodimpl {
+	Set tCount = +..Pid(pMsg).GetValueAt("3(*)")
+	// 1st pass: the identifier typed as requested; 2nd pass (IPP only): the first one that is not an INS-NIR
+	For i = 1:1:tCount {
+		Set tIsIns = ..IsInsRepetition(pMsg, i)
+		If pType = "INS" {
+			Return:(tIsIns) i
+		} ElseIf (..Pid(pMsg).GetValueAt("3(" _ i _ ").5") = "PI") && (..Pid(pMsg).GetValueAt("3(" _ i _ ").1") '= "") {
+			Return i
+		}
+	}
+	If pType = "IPP" {
+		For i = 1:1:tCount {
+			Return:(('..IsInsRepetition(pMsg, i)) && (..Pid(pMsg).GetValueAt("3(" _ i _ ").1") '= "")) i
+		}
+	}
+	Return 0 }
+FindName(pMsg,pType) methodimpl {
+	Set tCount = +..Pid(pMsg).GetValueAt("5(*)")
+	For i = 1:1:tCount {
+		Return:(..Pid(pMsg).GetValueAt("5(" _ i _ ").7") = pType) i
+	}
+	Return 0 }
+FirstName(pMsg) methodimpl {
+	Set i = ..UsedName(pMsg)
+	Return $Select(i: $Extract(..Pid(pMsg).GetValueAt("5(" _ i _ ").2"), 1, 250), 1: "") }
+INS(pMsg) methodimpl {
+	Set i = ..FindIdentifier(pMsg, "INS")
+	Return $Select(i: $Extract(..Pid(pMsg).GetValueAt("3(" _ i _ ").1"), 1, 50), 1: "") }
+IPP(pMsg) methodimpl {
+	Set i = ..FindIdentifier(pMsg, "IPP")
+	Return $Select(i: $Extract(..Pid(pMsg).GetValueAt("3(" _ i _ ").1"), 1, 20), 1: "") }
+IsInsRepetition(pMsg,i) methodimpl {
+	Return (..Pid(pMsg).GetValueAt("3(" _ i _ ").5") = "INS-NIR") || (..Pid(pMsg).GetValueAt("3(" _ i _ ").4.2") = ..#INSOID)
+}
+LastName(pMsg) methodimpl {
+	Set i = ..UsedName(pMsg)
+	Return $Select(i: $Extract(..Pid(pMsg).GetValueAt("5(" _ i _ ").1"), 1, 250), 1: "") }
+MaritalStatus(pMsg) methodimpl {
+	Set tValue = $ZConvert(..Pid(pMsg).GetValueAt("16.1"), "U")
+	Set:(tValue = "W") tValue = "V"
+	Return $Select(tValue = "": "", "C,P,D,V,U,A,M,S" [ tValue: tValue, 1: "") }
+OtherPhone(pMsg) methodimpl {
+	Set tNumber = $Select(..Pid(pMsg).GetValueAt("14(1).1") '= "": ..Pid(pMsg).GetValueAt("14(1).1"), 1: ..Pid(pMsg).GetValueAt("14(1).12"))
+	Return $Extract(tNumber, 1, 20) }
+Phone(pMsg,pKind) methodimpl {
+	Set tCount = +..Pid(pMsg).GetValueAt("13(*)")
+	For i = 1:1:tCount {
+		Set tEquipment = ..Pid(pMsg).GetValueAt("13(" _ i _ ").3")
+		Set tEmail = ..Pid(pMsg).GetValueAt("13(" _ i _ ").4")
+		Set tNumber = $Select(..Pid(pMsg).GetValueAt("13(" _ i _ ").1") '= "": ..Pid(pMsg).GetValueAt("13(" _ i _ ").1"), 1: ..Pid(pMsg).GetValueAt("13(" _ i _ ").12"))
+		Set tKind = $Select((tEquipment = "Internet") || (tEmail '= ""): "email", tEquipment = "CP": "mobile", 1: "phone")
+		Continue:(tKind '= pKind)
+		Return:(pKind = "email") $Extract(tEmail, 1, 250)
+		Return:(tNumber '= "") $Extract(tNumber, 1, 20)
+	}
+	Return "" }
+Pid(pMsg) methodimpl {
+	For i = 1:1:pMsg.SegCount {
+		Set tSeg = pMsg.GetSegmentAt(i)
+		Return:$IsObject(tSeg)&&(tSeg.Name = "PID") tSeg
+	}
+	Return ##class(EnsLib.HL7.Segment).%New()
+}
+PidValue(pMsg,pPath) methodimpl {
+	Return ..Pid(pMsg).GetValueAt(pPath) }
+Sex(pMsg) methodimpl {
+	Set tSex = $ZConvert(..Pid(pMsg).GetValueAt("8"), "U")
+	Return $Case(tSex, "": "", "M": 1, "F": 2, : 3) }
+Status(pMsg) methodimpl {
+	Return:(..EventType(pMsg) = "A23") "deleted"
+	Set tReliability = ..Pid(pMsg).GetValueAt("32")
+	Return $Case(tReliability, "": "", "VALI": "qualified", : "unqualified") }
+UsedName(pMsg) methodimpl {
+	Set i = ..FindName(pMsg, "L")
+	Quit:i i
+	Set tCount = +..Pid(pMsg).GetValueAt("5(*)")
+	For i = 1:1:tCount {
+		Return:(..Pid(pMsg).GetValueAt("5(" _ i _ ").7") '= "D") i
+	}
+	Return 0 }

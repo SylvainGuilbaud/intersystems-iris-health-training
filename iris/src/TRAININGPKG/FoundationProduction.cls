@@ -12,7 +12,7 @@ XData ProductionDefinition
     <Setting Target="Host" Name="Filename">from_DGLAB_to_DPI%Q.hl7</Setting>
   </Item>
   <Item Name="LAB RESULT from DGLAB - MLLP" Category="" ClassName="EnsLib.HL7.Service.TCPService" PoolSize="1" Enabled="true" Foreground="false" Comment="" LogTraceEvents="true" Schedule="">
-    <Setting Target="Host" Name="TargetConfigNames">HL7</Setting>
+    <Setting Target="Host" Name="TargetConfigNames">HL7,Patient Referential Router</Setting>
     <Setting Target="Adapter" Name="JobPerConnection">1</Setting>
     <Setting Target="Host" Name="AddNackERR">1</Setting>
     <Setting Target="Host" Name="NackErrorCode">AllE</Setting>
@@ -20,27 +20,27 @@ XData ProductionDefinition
     <Setting Target="Host" Name="SaveReplies">All</Setting>
   </Item>
   <Item Name="LAB RESULT from DGLAB - FILE" Category="" ClassName="EnsLib.HL7.Service.FileService" PoolSize="1" Enabled="true" Foreground="false" Comment="" LogTraceEvents="true" Schedule="">
-    <Setting Target="Host" Name="TargetConfigNames">HL7</Setting>
+    <Setting Target="Host" Name="TargetConfigNames">HL7,Patient Referential Router</Setting>
     <Setting Target="Host" Name="AddNackERR">1</Setting>
     <Setting Target="Host" Name="NackErrorCode">AllE</Setting>
     <Setting Target="Host" Name="SaveReplies">All</Setting>
   </Item>
   <Item Name="Patient Information from IHE PAM - MLLP" Category="" ClassName="EnsLib.HL7.Service.TCPService" PoolSize="1" Enabled="true" Foreground="false" Comment="" LogTraceEvents="false" Schedule="">
     <Setting Target="Adapter" Name="JobPerConnection">1</Setting>
-    <Setting Target="Host" Name="TargetConfigNames">HL7</Setting>
+    <Setting Target="Host" Name="TargetConfigNames">HL7,Patient Referential Router</Setting>
   </Item>
   <Item Name="Patient Information from IHE PAM - FILE" Category="" ClassName="EnsLib.HL7.Service.FileService" PoolSize="1" Enabled="true" Foreground="false" Comment="" LogTraceEvents="false" Schedule="">
-    <Setting Target="Host" Name="TargetConfigNames">HL7</Setting>
+    <Setting Target="Host" Name="TargetConfigNames">HL7,Patient Referential Router</Setting>
   </Item>
   <Item Name="forward to LAB RESULT from DGLAB - FILE" Category="" ClassName="EnsLib.HL7.Operation.FileOperation" PoolSize="1" Enabled="true" Foreground="false" Comment="" LogTraceEvents="true" Schedule="">
   </Item>
   <Item Name="LAB RESULT from DGLAB - HTTP" Category="" ClassName="EnsLib.HL7.Service.HTTPService" PoolSize="1" Enabled="true" Foreground="false" Comment="" LogTraceEvents="true" Schedule="">
-    <Setting Target="Host" Name="TargetConfigNames">HL7</Setting>
+    <Setting Target="Host" Name="TargetConfigNames">HL7,Patient Referential Router</Setting>
     <Setting Target="Host" Name="AddNackERR">1</Setting>
     <Setting Target="Host" Name="EnableStandardRequests">1</Setting>
   </Item>
   <Item Name="Patient Information from IHE PAM - HTTP" Category="" ClassName="EnsLib.HL7.Service.HTTPService" PoolSize="1" Enabled="true" Foreground="false" Comment="" LogTraceEvents="true" Schedule="">
-    <Setting Target="Host" Name="TargetConfigNames">HL7</Setting>
+    <Setting Target="Host" Name="TargetConfigNames">HL7,Patient Referential Router</Setting>
     <Setting Target="Host" Name="AddNackERR">1</Setting>
     <Setting Target="Host" Name="EnableStandardRequests">1</Setting>
     <Setting Target="Adapter" Name="JobPerConnection">1</Setting>
@@ -53,7 +53,7 @@ XData ProductionDefinition
   <Item Name="forward Patient Information to DGLAB - HTTP" Category="" ClassName="EnsLib.HL7.Operation.HTTPOperation" PoolSize="1" Enabled="false" Foreground="false" Comment="" LogTraceEvents="false" Schedule="">
   </Item>
   <Item Name="Patient Information from IHE PAM" Category="" ClassName="EnsLib.HL7.Service.FileService" PoolSize="1" Enabled="true" Foreground="false" Comment="" LogTraceEvents="false" Schedule="">
-    <Setting Target="Host" Name="TargetConfigNames">HL7</Setting>
+    <Setting Target="Host" Name="TargetConfigNames">HL7,Patient Referential Router</Setting>
   </Item>
   <Item Name="training.fhir.PatientService" Category="FHIR" ClassName="training.fhir.PatientService" PoolSize="1" Enabled="true" Foreground="false" Comment="Reads data.patient and feeds patients to the FHIR flow">
     <Setting Target="Host" Name="TargetConfigName">training.fhir.PatientProcess</Setting>
@@ -132,6 +132,12 @@ XData ProductionDefinition
     <Setting Target="Host" Name="AckMode">App</Setting>
     <Setting Target="Host" Name="MessageSchemaCategory">2.5.1</Setting>
     <Setting Target="Host" Name="AddNackERR">1</Setting>
+  </Item>
+  <Item Name="Patient Referential Router" Category="Patient Referential" ClassName="EnsLib.HL7.MsgRouter.RoutingEngine" PoolSize="1" Enabled="true" Foreground="false" Comment="Sends the identity of every ADT to the patient referential (data.patient)" LogTraceEvents="true" Schedule="">
+    <Setting Target="Host" Name="BusinessRuleName">training.referential.Rules</Setting>
+    <Setting Target="Host" Name="Validation"></Setting>
+  </Item>
+  <Item Name="Patient Referential" Category="Patient Referential" ClassName="training.referential.PatientOperation" PoolSize="1" Enabled="true" Foreground="false" Comment="Creates or updates the patient (by IPP) in the table data.patient" LogTraceEvents="true" Schedule="">
   </Item>
 </Production>
 }

@@ -1,0 +1,89 @@
+ROUTINE training.referential.Setup.1 [Type=INT,Generated]
+ ;training.referential.Setup.1
+ ;Generated for class training.referential.Setup.  Do NOT edit. 12/10/2026 11:56:27AM
+ ;;72315871;training.referential.Setup
+ ;
+AddTarget(pItem) methodimpl {
+	For i = 1:1:pItem.Settings.Count() {
+		Set tSetting = pItem.Settings.GetAt(i)
+		Continue:((tSetting.Target '= "Host") || (tSetting.Name '= "TargetConfigNames"))
+		Set tTargets = $ListFromString(tSetting.Value, ",")
+		If $ListFind(tTargets, ..#ROUTER) Return 0
+		Set tSetting.Value = tSetting.Value _ $Select(tSetting.Value = "": "", 1: ",") _ ..#ROUTER
+		Return 1
+	}
+	// the service had no target setting: it then has only the router
+	Set tSetting = ##class(Ens.Config.Setting).%New()
+	Set tSetting.Target = "Host", tSetting.Name = "TargetConfigNames", tSetting.Value = ..#ROUTER
+	Do pItem.Settings.Insert(tSetting)
+	Return 1 }
+AddToProduction(pProduction,pUpdate=1) methodimpl {
+	Set tSC = 1
+	Try {
+		Set tProd = ##class(Ens.Config.Production).%OpenId(pProduction)
+		If '$IsObject(tProd) {
+			Set tSC = $$Error^%apiOBJ(5001, "Production " _ pProduction _ " not found in namespace " _ $Namespace)
+			Quit
+		}
+		Set tXData = ##class(%Dictionary.CompiledXData).%OpenId($ClassName() _ "||Items")
+		Set tReader = ##class(%XML.Reader).%New()
+		Set tSC = tReader.OpenStream(tXData.Data)
+		Quit:('tSC)
+		Do tReader.Correlate("Item", "Ens.Config.Item")
+		// the two items are owned by this class: an existing one is replaced by the current definition
+		While tReader.Next(.tItem, .tSC) {
+			For i = tProd.Items.Count():-1:1 {
+				If tProd.Items.GetAt(i).Name = tItem.Name {
+					Do tProd.Items.RemoveAt(i)
+					Quit
+				}
+			}
+			Do tProd.Items.Insert(tItem)
+		}
+		Quit:('tSC)
+		// the ADT services also send their messages to the router
+		Set tServices = 0
+		For i = 1:1:tProd.Items.Count() {
+			Set tItem = tProd.Items.GetAt(i)
+			Continue:'..IsFeeder(tItem.Name)
+			Set tServices = tServices + ..AddTarget(tItem)
+		}
+		Set tSC = tProd.%Save()
+		Quit:('tSC)
+		Set tSC = tProd.SaveToClass()
+		Quit:('tSC)
+		Set tSC = $System.OBJ.Compile(pProduction, "ck-d")
+		Quit:('tSC)
+		Write pProduction, ": referential items installed, router added to ", tServices, " service(s)", !
+		// release the production definition before updating (a stale reference makes Ens.Director fail)
+		Set (tProd, tReader, tItem, tXData) = ""
+		If pUpdate && ##class(Ens.Director).IsProductionRunning(pProduction) {
+			Set tSC = ##class(Ens.Director).UpdateProduction()
+		}
+	} Catch ex {
+		Set tSC = ex.AsStatus()
+	}
+	Quit tSC }
+BuildIndex() methodimpl {
+	Quit:$Data(^data.patientI("IPPIdx")) 1
+	Quit ##class(data.patient).%BuildIndices($ListBuild("IPPIdx"))
+}
+Install(pUpdate=1) methodimpl {
+	If $Namespace '= ..#NAMESPACE Quit $$Error^%apiOBJ(5001, "The patient referential is installed in the namespace " _ ..#NAMESPACE _ " only (current: " _ $Namespace _ ")")
+	Set tSC = ..BuildIndex()
+	Quit:('tSC) tSC
+	Set tList = ..#PRODUCTIONS
+	For i = 1:1:$Length(tList, ",") {
+		Set tProduction = $Piece(tList, ",", i)
+		Continue:'##class(Ens.Config.Production).%ExistsId(tProduction)
+		Set tSC = ..AddToProduction(tProduction, pUpdate)
+		Quit:('tSC)
+	}
+	Quit tSC }
+IsFeeder(pName) methodimpl {
+	Set tPrefixes = ..#SERVICEPREFIXES
+	For i = 1:1:$Length(tPrefixes, ",") {
+		Set tPrefix = $Piece(tPrefixes, ",", i)
+		Return:($Extract(pName, 1, $Length(tPrefix)) = tPrefix) 1
+	}
+	Return 0 }

@@ -1,0 +1,26 @@
+ROUTINE training.analytics.Setup.1 [Type=INT,Generated]
+ ;training.analytics.Setup.1
+ ;Generated for class training.analytics.Setup.  Do NOT edit. 12/10/2026 12:05:21PM
+ ;;65683051;training.analytics.Setup
+ ;
+EnableWebApplications() methodimpl {
+	New $Namespace
+	Zn "%SYS"
+	Set tApp = "/csp/" _ $ZCONVERT(..#NAMESPACE, "L")
+	Quit:'##class(Security.Applications).Exists(tApp)
+	Set tProps("DeepSeeEnabled") = 1
+	Do ##class(Security.Applications).Modify(tApp, .tProps)
+}
+Install(pDashboards) methodimpl { s:'($d(pDashboards)#2) pDashboards=..#DASHBOARDS
+	If $Namespace '= ..#NAMESPACE Quit $$Error^%apiOBJ(5001, "The patient analytics are installed in the namespace " _ ..#NAMESPACE _ " only (current: " _ $Namespace _ ")")
+	Set tSC = $System.OBJ.Compile("training.analytics.*", "ck")
+	Quit:('tSC) tSC
+	Set tSC = ##class(%DeepSee.Utils).%BuildCube("PatientReferentiel", 1, 0)
+	Quit:('tSC) tSC
+	Write "cube PatientReferentiel: ", ##class(%DeepSee.Utils).%GetCubeFactClass("PatientReferentiel"), " built", !
+	If ##class(%Library.File).DirectoryExists(pDashboards) {
+		Set tSC = $System.OBJ.ImportDir(pDashboards, "*.xml", "ck")
+		Quit:('tSC) tSC
+	}
+	Do ..EnableWebApplications()
+	Quit 1 }

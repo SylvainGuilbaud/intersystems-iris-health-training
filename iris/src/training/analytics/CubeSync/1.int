@@ -1,0 +1,26 @@
+ROUTINE training.analytics.CubeSync.1 [Type=INT,Generated]
+ ;training.analytics.CubeSync.1
+ ;Generated for class training.analytics.CubeSync.  Do NOT edit. 12/10/2026 12:05:21PM
+ ;;6F513346;training.analytics.CubeSync
+ ;
+Delete(pId) methodimpl {
+	Try {
+		Quit:'##class(%DeepSee.Utils).%CubeExists(..#CUBE)
+		Set tSC=##class(%DeepSee.Utils).%DeleteFact(..#CUBE,pId)
+		// %DeleteFact (unlike %ProcessFact) does not purge the results cache: without this, queries already computed
+		// would keep showing the deleted patient.
+		If (''tSC) Set tSC=##class(%DeepSee.Utils).%DeleteObsoleteCache($ZCONVERT(..#CUBE,"U"))
+		If ('tSC) Do ..Log(pId,$SYSTEM.Status.GetErrorText(tSC))
+	} Catch ex {
+		Do ..Log(pId,ex.DisplayString())
+	} }
+Log(pId,pText) methodimpl {
+	Set ^training.analytics.CubeSyncError($ZDATETIME($NOW(),3,1,3),pId)=pText }
+Process(pId) methodimpl {
+	Try {
+		Quit:'##class(%DeepSee.Utils).%CubeExists(..#CUBE)
+		Set tSC=##class(%DeepSee.Utils).%ProcessFact(..#CUBE,pId)
+		If ('tSC) Do ..Log(pId,$SYSTEM.Status.GetErrorText(tSC))
+	} Catch ex {
+		Do ..Log(pId,ex.DisplayString())
+	} }

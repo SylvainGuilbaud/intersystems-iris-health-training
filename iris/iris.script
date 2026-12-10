@@ -102,12 +102,21 @@
     do $SYSTEM.OBJ.Import(sourceRoot _ "/DGLAB/law", "ck")
     set sc = $SYSTEM.OBJ.Import(sourceRoot _ "/data/address.cls", "ck")
     set sc = $SYSTEM.OBJ.Import(sourceRoot _ "/data/users.cls", "ck")
+    // Reference table of the countries (linked from data.patient)
+    set sc = $SYSTEM.OBJ.Import(sourceRoot _ "/ref/country.cls", "ck")
+    set sc = ##class(ref.country).Load(sourceRoot _ "/ref/country.csv")
     set sc = $SYSTEM.OBJ.Import(sourceRoot _ "/data/patient.cls", "ck")
     set sc = $SYSTEM.OBJ.Import(sourceRoot _ "/pyprod/generated", "ck")
     set sc = $SYSTEM.OBJ.Import(sourceRoot _ "/training/fhir", "ck")
+    set sc = $SYSTEM.OBJ.Import(sourceRoot _ "/training/referential", "ck")
     set sc = $SYSTEM.OBJ.Import(sourceRoot _ "/weather", "ck")
     set sc = $SYSTEM.OBJ.Import(sourceRoot _ "/TRAININGPKG/FoundationProduction.cls", "ck")
+    // Patient referential: the ADT identities feed data.patient (TRAINING only), in every production of the namespace
+    set sc = ##class(training.referential.Setup).Install(0)
     set sc = ##class(training.fhir.PatientREST).Install("/specfirst/foch", "TRAINING")
+    // Patient analytics: cube on data.patient kept up to date in real time by the triggers of data.patient (no DSTIME), pivots and dashboard for DSW (/dsw)
+    set sc = $SYSTEM.OBJ.ImportDir(sourceRoot _ "/training/analytics", "*.cls", "ck")
+    set sc = ##class(training.analytics.Setup).Install(sourceRoot _ "/training/analytics/dashboards")
 
     set patientId = ##class(training.fhir.PatientMapper).FindPatientIdByIPP("G7809", .sc)
     if patientId = "" {

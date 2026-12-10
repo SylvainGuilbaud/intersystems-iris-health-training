@@ -24,6 +24,20 @@ Traffic model:
 
 The local development stack in [docker-compose-local.yml](docker-compose-local.yml) uses Community Edition images for iris-dev/iris-prod and includes webgateway.
 
+## Monitoring (Prometheus, Loki, Grafana)
+
+Both IRIS instances (dev and prod), locally and on AWS, are monitored by Prometheus (system, interoperability and application flow
+metrics `training_*`), Loki + Alloy (`messages.log`) and Grafana (dashboards "IRIS"), added by
+[docker-compose.monitoring.yml](docker-compose.monitoring.yml) and deployed with [deploy-monitoring.sh](deploy-monitoring.sh)
+(`--target local|aws`). Nothing is published on the network: Grafana listens on `127.0.0.1:3300` (SSH tunnel on AWS).
+See [docs/Monitoring-IRIS.md](docs/Monitoring-IRIS.md).
+
+## Patient referential (TRAINING)
+
+In the TRAINING namespace only, every ADT received from IHE PAM is also transformed and stored in the table `data.patient` (upsert by
+IPP), independent of the interoperability messages. Deployed with [deploy-referential.sh](deploy-referential.sh) (`--target local|aws`).
+See [docs/Patient-Referential.md](docs/Patient-Referential.md).
+
 ## Key Features Added
 
 ### 1) Shared Lookup-Driven Transcoding

@@ -1,0 +1,283 @@
+ROUTINE training.fhir.PatientREST.1 [Type=INT,Generated]
+ ;training.fhir.PatientREST.1
+ ;Generated for class training.fhir.PatientREST.  Do NOT edit. 09/07/2026 07:20:20PM
+ ;;39787855;training.fhir.PatientREST
+ ;
+DeletePatient(ipp) methodimpl {
+    Set patientId = ##class(training.fhir.PatientMapper).FindPatientIdByIPP(ipp, .findStatus)
+    If ('findStatus) {
+        Do ..WriteError(500, "exception", $System.Status.GetErrorText(findStatus))
+        Quit 1
+    }
+    If patientId = "" {
+        Do ..WriteError(404, "not-found", "Patient with IPP '"_ipp_"' not found")
+        Quit 1
+    }
+    Set sc = ##class(training.fhir.PatientService).SendPatientDetails(patientId, "DELETE", .details)
+    If ('sc) {
+        Do ..WriteError(502, "exception", $System.Status.GetErrorText(sc))
+        Quit 1
+    }
+    If +details.HTTPStatus = 404 {
+        Do ..WriteError(404, "not-found", "FHIR Patient with IPP '"_ipp_"' not found")
+        Quit 1
+    }
+    Set %response.Status = 204
+    Do %response.SetHeader("X-FHIR-HTTP-Method", "DELETE")
+    If details.ResourceId '= "" Do %response.SetHeader("Content-Location", "Patient/"_details.ResourceId)
+    Quit 1 }
+DispatchMap(url,method,verbsMatched="",args) methodimpl {
+ Set searchMethod=","_method_","
+ Do {
+   Set matcher = ##class(%Regex.Matcher).%New("/version")
+   If matcher.Match(url) {
+     If ",GET,OPTIONS," [ searchMethod Set route=$lb("R","GetVersion",$classname(),"false",url),regex=1 Quit
+     Set verbsMatched=verbsMatched_",GET,OPTIONS"
+   }
+   Set matcher.Pattern="/versionpy"
+   If matcher.Match(url) {
+     If ",GET,OPTIONS," [ searchMethod Set route=$lb("R","GetVersionPyResponse",$classname(),"false",url),regex=1 Quit
+     Set verbsMatched=verbsMatched_",GET,OPTIONS"
+   }
+   Set matcher.Pattern="/Patient/([^/]+)"
+   If matcher.Match(url) {
+     If ",GET,OPTIONS," [ searchMethod Set route=$lb("R","GetPatient",$classname(),"false",url),regex=1 Quit
+     Set verbsMatched=verbsMatched_",GET,OPTIONS"
+   }
+   Set matcher.Pattern="/Patient"
+   If matcher.Match(url) {
+     If ",POST,OPTIONS," [ searchMethod Set route=$lb("R","SyncPatient",$classname(),"false",url),regex=1 Quit
+     Set verbsMatched=verbsMatched_",POST,OPTIONS"
+   }
+   Set matcher.Pattern="/Patient/([^/]+)"
+   If matcher.Match(url) {
+     If ",PUT,OPTIONS," [ searchMethod Set route=$lb("R","PutPatient",$classname(),"false",url),regex=1 Quit
+     Set verbsMatched=verbsMatched_",PUT,OPTIONS"
+   }
+   Set matcher.Pattern="/Patient/([^/]+)"
+   If matcher.Match(url) {
+     If ",DELETE,OPTIONS," [ searchMethod Set route=$lb("R","DeletePatient",$classname(),"false",url),regex=1 Quit
+     Set verbsMatched=verbsMatched_",DELETE,OPTIONS"
+   }
+   Return ""
+ } While 0
+ If regex && matcher.GroupCount {
+   For i=1:1:matcher.GroupCount Set args($i(args))=matcher.Group(i)
+ }
+ If $li(route,1)="R" { 
+   Return route 
+ } Else { 
+   Set continue=1
+   Set sc=$classmethod($list(route,2),"OnPreDispatch", args(args), method, .continue) Throw:('sc) ##class(%Exception.StatusException).ThrowIfInterrupt(sc)
+   If 'continue Return route
+   Return $classmethod($list(route,2), "DispatchMap", args($i(args,-1)+1), method, .verbsMatched, .args)
+ } }
+GetPatient(ipp) methodimpl {
+    Set patientId = ##class(training.fhir.PatientMapper).FindPatientIdByIPP(ipp, .findStatus)
+    If ('findStatus) {
+        Do ..WriteError(500, "exception", $System.Status.GetErrorText(findStatus))
+        Quit 1
+    }
+    If patientId = "" {
+        Do ..WriteError(404, "not-found", "Patient with IPP '"_ipp_"' not found")
+        Quit 1
+    }
+    Set resource = ##class(training.fhir.PatientMapper).ToResource(patientId, 1, .mapStatus)
+    If ('mapStatus) {
+        Do ..WriteError(500, "exception", $System.Status.GetErrorText(mapStatus))
+        Quit 1
+    }
+    Set sc = ##class(weather.PatientService).EnrichPatient(patientId, .enrichedResource)
+    If (''sc) && $IsObject(enrichedResource) Set resource = enrichedResource
+    Set %response.Status = 200
+    Set %response.ContentType = "application/fhir+json"
+    Write resource.%ToJSON()
+    Quit 1 }
+GetVersion() methodimpl {
+        Set details = {}
+        Set details.system = $System
+        Set details.instance = $System.Util.GetEnviron("ISC_PACKAGE_INSTANCENAME")
+        Set details.hostname = $System.Util.GetEnviron("HOSTNAME")
+        Set details.namespace = $Namespace
+        Set details.version = $ZVersion
+        Set details.timestamp = $ZDateTime($Horolog, 3, 1, 3)
+        //set details.uptime = $ZDateTime($System.Process.GetUptime(), 3, 1, 3)
+        set details.username = $USERNAME
+        Set %response.Status = 200
+        Set %response.ContentType = "application/json"
+        Write details.%ToJSON()
+        Quit 1 }
+GetVersionPyResponse() methodimpl {
+    Set %response.Status = 200
+    Set %response.ContentType = "application/json"
+    Write ..GetVersionPy($Username)
+    Quit 1 }
+Install(pWebApp="/fhir",pNamespace) methodimpl { s:'($d(pNamespace)#2) pNamespace=$Namespace
+    Set currentNamespace = $Namespace
+    ZN "%SYS"
+    Set properties("NameSpace") = pNamespace
+    Set properties("DispatchClass") = "training.fhir.PatientREST"
+    Set properties("Enabled") = 1
+    Set properties("AutheEnabled") = 32
+    Set properties("UseSessionCookie") = 0
+    Set properties("Recurse") = 1
+    If ##class(Security.Applications).Exists(pWebApp) {
+        Set sc = ##class(Security.Applications).Modify(pWebApp, .properties)
+    } Else {
+        Set sc = ##class(Security.Applications).Create(pWebApp, .properties)
+    }
+    Set versionApp = pWebApp _ "/version"
+    If (''sc) && ##class(Security.Applications).Exists(versionApp) {
+        Set sc = ##class(Security.Applications).Delete(versionApp)
+    }
+    ZN currentNamespace
+    Quit sc }
+PutPatient(ipp) methodimpl {
+    Set patientId = ##class(training.fhir.PatientMapper).FindPatientIdByIPP(ipp, .findStatus)
+    If ('findStatus) {
+        Do ..WriteError(500, "exception", $System.Status.GetErrorText(findStatus))
+        Quit 1
+    }
+    If patientId = "" {
+        Do ..WriteError(404, "not-found", "Patient with IPP '"_ipp_"' not found")
+        Quit 1
+    }
+    Set sc = ..UpdateAddressFromPayload(patientId, .httpStatus)
+    If ('sc) {
+        Do ..WriteError(httpStatus, "invalid", $System.Status.GetErrorText(sc))
+        Quit 1
+    }
+    Quit ..SendPatient(patientId, "PUT") }
+SendPatient(id,method) methodimpl {
+    If '##class(data.patient).%ExistsId(id) {
+        Do ..WriteError(404, "not-found", "data.patient '"_id_"' not found")
+        Quit 1
+    }
+    Set sc = ##class(training.fhir.PatientService).SendPatientDetails(id, method, .details)
+    If ('sc) {
+        Do ..WriteError(502, "exception", $System.Status.GetErrorText(sc))
+        Quit 1
+    }
+    Set resource = ##class(training.fhir.PatientMapper).ToResource(id, 1, .mapSC)
+    If ('mapSC) {
+        Do ..WriteError(500, "exception", $System.Status.GetErrorText(mapSC))
+        Quit 1
+    }
+    If details.ResourceId '= "" Set resource.id = details.ResourceId
+    Set %response.Status = $Select(+details.HTTPStatus > 0: +details.HTTPStatus, 1: 200)
+    Set %response.ContentType = "application/fhir+json"
+    Do %response.SetHeader("X-FHIR-HTTP-Method", details.HTTPMethod)
+    If details.ResourceId '= "" Do %response.SetHeader("Content-Location", "Patient/"_details.ResourceId)
+    Write resource.%ToJSON()
+    Quit 1 }
+SupportedVerbs(pUrl,pVerbs) methodimpl {
+ If '$isobject($get(pVerbs)) Set pVerbs = {}
+ Set pMatcher = ##class(%Regex.Matcher).%New("/version")
+ If pMatcher.Match(pUrl) {
+   If 'pVerbs.%IsDefined("GET") Do pVerbs.%Set("GET", 1, "boolean")
+   If 'pVerbs.%IsDefined("OPTIONS") Do pVerbs.%Set("OPTIONS", 1, "boolean")
+ }
+ Set pMatcher.Pattern="/versionpy"
+ If pMatcher.Match(pUrl) {
+   If 'pVerbs.%IsDefined("GET") Do pVerbs.%Set("GET", 1, "boolean")
+   If 'pVerbs.%IsDefined("OPTIONS") Do pVerbs.%Set("OPTIONS", 1, "boolean")
+ }
+ Set pMatcher.Pattern="/Patient/([^/]+)"
+ If pMatcher.Match(pUrl) {
+   If 'pVerbs.%IsDefined("GET") Do pVerbs.%Set("GET", 1, "boolean")
+   If 'pVerbs.%IsDefined("OPTIONS") Do pVerbs.%Set("OPTIONS", 1, "boolean")
+ }
+ Set pMatcher.Pattern="/Patient"
+ If pMatcher.Match(pUrl) {
+   If 'pVerbs.%IsDefined("POST") Do pVerbs.%Set("POST", 1, "boolean")
+   If 'pVerbs.%IsDefined("OPTIONS") Do pVerbs.%Set("OPTIONS", 1, "boolean")
+ }
+ Set pMatcher.Pattern="/Patient/([^/]+)"
+ If pMatcher.Match(pUrl) {
+   If 'pVerbs.%IsDefined("PUT") Do pVerbs.%Set("PUT", 1, "boolean")
+   If 'pVerbs.%IsDefined("OPTIONS") Do pVerbs.%Set("OPTIONS", 1, "boolean")
+ }
+ Set pMatcher.Pattern="/Patient/([^/]+)"
+ If pMatcher.Match(pUrl) {
+   If 'pVerbs.%IsDefined("DELETE") Do pVerbs.%Set("DELETE", 1, "boolean")
+   If 'pVerbs.%IsDefined("OPTIONS") Do pVerbs.%Set("OPTIONS", 1, "boolean")
+ }
+ Set it=pVerbs.%GetIterator()
+ Set value=""
+ While it.%GetNext(.verb) {
+   Set value=value_verb_","
+ }
+ Set pVerbs = $extract(value,1,*-1)
+ Return 1 }
+SyncPatient(id) methodimpl {
+    Quit ..SendPatient(id, "") }
+UpdateAddressFromPayload(id,httpStatus) methodimpl {
+    Quit ..UpdateAddressFromStream(id, %request.Content, .httpStatus) }
+UpdateAddressFromStream(id,content,httpStatus) methodimpl {
+    Set httpStatus = 400
+    Set parseStatus = 1
+    Try {
+        Set payload = {}.%FromJSON(content)
+    } Catch exception {
+        Set parseStatus = $$Error^%apiOBJ(5001, "Invalid FHIR JSON: "_exception.DisplayString())
+    }
+    Quit:('parseStatus) parseStatus
+    If payload.resourceType '= "Patient" {
+        Quit $$Error^%apiOBJ(5001, "resourceType must be Patient")
+    }
+    Set patient = ##class(data.patient).%OpenId(id, , .sc)
+    Quit:('sc) sc
+    Set expectedId = ##class(training.fhir.PatientMapper).LogicalId(patient.IPP)
+    If (payload.id '= "") && (payload.id '= expectedId) {
+        Set httpStatus = 409
+        Quit $$Error^%apiOBJ(5001, "Patient id is immutable; expected '"_expectedId_"'")
+    }
+    If $IsObject(payload.identifier) {
+        Set ippChanged = 0
+        Set iterator = payload.identifier.%GetIterator()
+        While iterator.%GetNext(.key, .identifier) {
+            If identifier.system = $Parameter("training.fhir.PatientMapper", "IPPSYSTEM") {
+                If identifier.value '= patient.IPP {
+                    Set ippChanged = 1
+                    Quit
+                }
+            }
+        }
+        If ippChanged {
+            Set httpStatus = 409
+            Quit $$Error^%apiOBJ(5001, "Patient IPP is immutable; expected '"_patient.IPP_"'")
+        }
+    }
+    If '$IsObject(payload.address) || (payload.address.%Size() = 0) {
+        Quit $$Error^%apiOBJ(5001, "A Patient address is required")
+    }
+    Set address = payload.address.%Get(0)
+    Set iterator = payload.address.%GetIterator()
+    While iterator.%GetNext(.key, .candidate) {
+        If candidate.use = "home" Set address = candidate Quit
+    }
+    If '$IsObject(patient.homeAddress) Set patient.homeAddress = ##class(data.address).%New()
+    If address.%IsDefined("line") {
+        Set patient.homeAddress.Street = address.line.%Get(0)
+        Set patient.homeAddress.RecipientComplement = address.line.%Get(1)
+        Set patient.homeAddress.GeographicComplement = address.line.%Get(2)
+        Set patient.homeAddress.LocalityPOBox = address.line.%Get(3)
+    }
+    If address.%IsDefined("city") Set patient.homeAddress.City = address.city
+    If address.%IsDefined("postalCode") Set patient.homeAddress.PostalCode = address.postalCode
+    If address.%IsDefined("country") Set patient.homeAddress.Country = address.country
+    Set patient.updatedAt = $ZDateTime($Horolog, 3)
+    TSTART
+    Set sc = patient.%Save()
+    If ('sc) {
+        TROLLBACK
+        Quit sc
+    }
+    TCOMMIT
+    Quit 1 }
+WriteError(httpStatus,code,diagnostics) methodimpl {
+    Set outcome = {"resourceType":"OperationOutcome","issue":[]}
+    Do outcome.issue.%Push({"severity":"error","code":(code),"diagnostics":(diagnostics)})
+    Set %response.Status = httpStatus
+    Set %response.ContentType = "application/fhir+json"
+    Write outcome.%ToJSON() }

@@ -1,7 +1,7 @@
 Include %occStatus
 
 /// REST facade over data.patient using the IRIS R4 FHIR object model mapping.
-Class training.fhir.PatientREST Extends %CSP.REST 
+Class training.fhir.PatientREST Extends %CSP.REST
 {
 
 Parameter UseSession = 0;

@@ -1,0 +1,75 @@
+// Grafana Alloy: tails messages.log of both IRIS instances (durable %SYS volumes mounted read-only on /iris/dev and /iris/prod)
+// and pushes it to Loki. Line format:  12/04/26-17:47:19:365 (52140) 0 [Utility.Event] message...
+//   date mm/dd/yy-hh:mm:ss:mmm (container local time, Europe/Paris) · (pid) · severity · [category] · text
+// Severity: 0 info · 1 warning · 2 severe · 3 fatal. Lines without a timestamp (continuation) belong to the previous message.
+
+local.file_match "iris" {
+  path_targets = [
+    {
+      __path__ = "/iris/dev/mgr/messages.log",
+      job      = "iris",
+      instance = "iris-health-training-dev",
+      env      = "dev",
+    },
+    {
+      __path__ = "/iris/prod/mgr/messages.log",
+      job      = "iris",
+      instance = "iris-health-training-prod",
+      env      = "prod",
+    },
+  ]
+}
+
+loki.source.file "iris" {
+  targets       = local.file_match.iris.targets
+  forward_to    = [loki.process.iris.receiver]
+  tail_from_end = false
+}
+
+loki.process "iris" {
+  stage.multiline {
+    firstline     = "^\\d{2}/\\d{2}/\\d{2}-\\d{2}:\\d{2}:\\d{2}:\\d{3} "
+    max_wait_time = "3s"
+  }
+
+  stage.regex {
+    expression = "^(?P<date>\\d{2}/\\d{2}/\\d{2})-(?P<time>\\d{2}:\\d{2}:\\d{2}):(?P<ms>\\d{3}) \\((?P<pid>\\d+)\\) (?P<sev>\\d) \\[(?P<category>[^\\]]+)\\]"
+  }
+
+  stage.template {
+    source   = "ts"
+    template = "{{ .date }} {{ .time }}.{{ .ms }}"
+  }
+
+  stage.timestamp {
+    source   = "ts"
+    format   = "01/02/06 15:04:05.000"
+    location = "Europe/Paris"
+  }
+
+  // Loki keeps 30 days (limits_config.retention_period) and rejects older entries: do not send them
+  stage.drop {
+    older_than          = "700h"
+    drop_counter_reason = "too_old"
+  }
+
+  stage.template {
+    source   = "level"
+    template = "{{ if eq .sev \"0\" }}info{{ else if eq .sev \"1\" }}warning{{ else if eq .sev \"2\" }}severe{{ else }}fatal{{ end }}"
+  }
+
+  stage.labels {
+    values = {
+      level    = "",
+      category = "",
+    }
+  }
+
+  forward_to = [loki.write.default.receiver]
+}
+
+loki.write "default" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

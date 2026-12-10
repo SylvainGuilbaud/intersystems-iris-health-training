@@ -10,4 +10,5 @@ if [ ! -d node_modules ]; then
   npm install
 fi
 
-npx ng serve
+# 4200 is already used by the ../todo repo
+npx ng serve --port "${PORT:-4300}"

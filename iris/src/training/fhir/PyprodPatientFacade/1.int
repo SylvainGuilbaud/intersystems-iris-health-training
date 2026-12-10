@@ -1,0 +1,25 @@
+ROUTINE training.fhir.PyprodPatientFacade.1 [Type=INT,Generated]
+ ;training.fhir.PyprodPatientFacade.1
+ ;Generated for class training.fhir.PyprodPatientFacade.  Do NOT edit. 09/07/2026 07:17:57PM
+ ;;4B557366;training.fhir.PyprodPatientFacade
+ ;
+EnrichPatient(pPatientId,pResource,pConfigName="pyprod.PatientService") methodimpl {
+    Set pResource = ""
+    Set request = ##class(pyprod.PatientEnrichmentRequest).%New()
+    Set request.SerializedStream = ##class(%Stream.GlobalCharacter).%New()
+    Set payload = {"patient_id": (pPatientId)}
+    Do request.SerializedStream.Write(payload.%ToJSON())
+    Set sc = ##class(Ens.Director).CreateBusinessService(pConfigName, .service)
+    Quit:('sc) sc
+    Set sc = service.OnProcessInput(request, .response)
+    Quit:('sc) sc
+    If '$IsObject(response) || '$IsObject(response.SerializedStream) {
+        Quit $$Error^%apiOBJ(5001, "Python Patient enrichment returned no FHIR resource")
+    }
+    Do response.SerializedStream.Rewind()
+    Set envelope = {}.%FromJSON(response.SerializedStream)
+    If '$IsObject(envelope.resource) {
+        Quit $$Error^%apiOBJ(5001, "Python Patient enrichment returned an invalid FHIR resource")
+    }
+    Set pResource = envelope.resource
+    Quit 1 }

@@ -1,22 +1,39 @@
-Class data.users Extends (%Persistent,%XML.Adaptor, %JSON.Adaptor, %Populate)
+Class data.users Extends (%Persistent, %XML.Adaptor, %JSON.Adaptor, %Populate)
 {
+
 Property matricule As %String(MAXLEN = 50);
+
 Property nom As %String(MAXLEN = 250);
+
 Property prenom As %String(MAXLEN = 250);
+
 Property dob As %Date;
+
 Property sexe As %String(MAXLEN = 1);
+
 Property mail As %String(MAXLEN = 250);
+
 Property login As %String(MAXLEN = 50);
+
 Property titre As %String(MAXLEN = 50);
+
 Property UF As %String(MAXLEN = 50);
+
 Property UFLibelle As %String(MAXLEN = 250);
+
 Property rpps As %String(MAXLEN = 50);
+
 Property dect As %String(MAXLEN = 50);
+
 Property mobile As %String(MAXLEN = 20);
+
 Property telephoneNumber As %String(MAXLEN = 20);
+
 Property pm As %String(MAXLEN = 50);
+
 Property imm As %String(MAXLEN = 50);
-Property active As %Boolean[InitialExpression = "1"];
+
+Property active As %Boolean [ InitialExpression = "1" ];
 
 Storage Default
 {

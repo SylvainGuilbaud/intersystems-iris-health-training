@@ -1,0 +1,81 @@
+code,alpha3,numeric,name,nationality
+FR,FRA,250,France,française
+DE,DEU,276,Allemagne,allemande
+DZ,DZA,012,Algérie,algérienne
+MA,MAR,504,Maroc,marocaine
+TN,TUN,788,Tunisie,tunisienne
+PT,PRT,620,Portugal,portugaise
+IT,ITA,380,Italie,italienne
+ES,ESP,724,Espagne,espagnole
+GB,GBR,826,Royaume-Uni,britannique
+BE,BEL,056,Belgique,belge
+CH,CHE,756,Suisse,suisse
+LU,LUX,442,Luxembourg,luxembourgeoise
+NL,NLD,528,Pays-Bas,néerlandaise
+RO,ROU,642,Roumanie,roumaine
+PL,POL,616,Pologne,polonaise
+BG,BGR,100,Bulgarie,bulgare
+GR,GRC,300,Grèce,grecque
+IE,IRL,372,Irlande,irlandaise
+AT,AUT,040,Autriche,autrichienne
+SE,SWE,752,Suède,suédoise
+DK,DNK,208,Danemark,danoise
+NO,NOR,578,Norvège,norvégienne
+FI,FIN,246,Finlande,finlandaise
+CZ,CZE,203,Tchéquie,tchèque
+HU,HUN,348,Hongrie,hongroise
+HR,HRV,191,Croatie,croate
+RS,SRB,688,Serbie,serbe
+AL,ALB,008,Albanie,albanaise
+UA,UKR,804,Ukraine,ukrainienne
+RU,RUS,643,Russie,russe
+TR,TUR,792,Turquie,turque
+SN,SEN,686,Sénégal,sénégalaise
+CI,CIV,384,Côte d'Ivoire,ivoirienne
+CM,CMR,120,Cameroun,camerounaise
+CD,COD,180,Congo (République démocratique),congolaise
+CG,COG,178,Congo,congolaise
+ML,MLI,466,Mali,malienne
+GN,GIN,324,Guinée,guinéenne
+BF,BFA,854,Burkina Faso,burkinabée
+MG,MDG,450,Madagascar,malgache
+BJ,BEN,204,Bénin,béninoise
+TG,TGO,768,Togo,togolaise
+GA,GAB,266,Gabon,gabonaise
+MR,MRT,478,Mauritanie,mauritanienne
+NE,NER,562,Niger,nigérienne
+DJ,DJI,262,Djibouti,djiboutienne
+KM,COM,174,Comores,comorienne
+MU,MUS,480,Maurice,mauricienne
+EG,EGY,818,Égypte,égyptienne
+NG,NGA,566,Nigéria,nigériane
+GH,GHA,288,Ghana,ghanéenne
+AO,AGO,024,Angola,angolaise
+ZA,ZAF,710,Afrique du Sud,sud-africaine
+LB,LBN,422,Liban,libanaise
+SY,SYR,760,Syrie,syrienne
+IL,ISR,376,Israël,israélienne
+IQ,IRQ,368,Irak,irakienne
+IR,IRN,364,Iran,iranienne
+AF,AFG,004,Afghanistan,afghane
+PK,PAK,586,Pakistan,pakistanaise
+IN,IND,356,Inde,indienne
+LK,LKA,144,Sri Lanka,sri-lankaise
+BD,BGD,050,Bangladesh,bangladaise
+CN,CHN,156,Chine,chinoise
+JP,JPN,392,Japon,japonaise
+VN,VNM,704,Viêt Nam,vietnamienne
+KH,KHM,116,Cambodge,cambodgienne
+LA,LAO,418,Laos,laotienne
+TH,THA,764,Thaïlande,thaïlandaise
+PH,PHL,608,Philippines,philippine
+US,USA,840,États-Unis,américaine
+CA,CAN,124,Canada,canadienne
+MX,MEX,484,Mexique,mexicaine
+BR,BRA,076,Brésil,brésilienne
+AR,ARG,032,Argentine,argentine
+CO,COL,170,Colombie,colombienne
+HT,HTI,332,Haïti,haïtienne
+CU,CUB,192,Cuba,cubaine
+DO,DOM,214,République dominicaine,dominicaine
+AU,AUS,036,Australie,australienne

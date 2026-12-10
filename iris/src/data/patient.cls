@@ -1,23 +1,23 @@
-Class data.patient Extends (%Persistent,%XML.Adaptor, %JSON.Adaptor, %Populate)
+Class data.patient Extends (%Persistent, %XML.Adaptor, %JSON.Adaptor, %Populate)
 {
 
 /// IPP (Identifiant Permanent du Patient) is a unique identifier for a patient in the French healthcare system.
-Property IPP As %String (MAXLEN = 20)[Required];
+Property IPP As %String(MAXLEN = 20) [ Required ];
 
-Property lastName As %String (MAXLEN = 250);
+Property lastName As %String(MAXLEN = 250);
 
-Property birthName As %String (MAXLEN = 250);
+Property birthName As %String(MAXLEN = 250);
 
-Property firstName As %String (MAXLEN = 250);
+Property firstName As %String(MAXLEN = 250);
 
 /// Email address validated against a basic pattern (local@domain.tld).
 Property email As %String(MAXLEN = 250, PATTERN = "1.(1AN,1""."",1""-"",1""_"")1""@""1.(1AN,1""-"")1"".""1.(1AN,1""-"")", POPSPEC = "String(5)_""@example.com""");
 
-Property mobilePhone As %String (MAXLEN = 20);
+Property mobilePhone As %String(MAXLEN = 20);
 
-Property phone As %String (MAXLEN = 20);
+Property phone As %String(MAXLEN = 20);
 
-Property otherPhone As %String (MAXLEN = 20);
+Property otherPhone As %String(MAXLEN = 20);
 
 Property sex As %Integer(DISPLAYLIST = ",M,F,I", VALUELIST = ",1,2,3");
 
@@ -27,6 +27,9 @@ Property DOB As %Date;
 Property homeAddress As data.address;
 
 Property nationality As %String(MAXLEN = 50);
+
+/// Country of the nationality (reference table ref.country, ISO 3166-1), resolved from the nationality of the messages
+Property nationalityCountry As ref.country;
 
 /// Place of birth
 Property birthPlace As data.address;
@@ -43,12 +46,12 @@ Property createdAt As %TimeStamp [ InitialExpression = {$zdt($horolog, 3)} ];
 
 Property updatedAt As %TimeStamp;
 
-Property isTemporary As %Boolean[InitialExpression = "0"];
+Property isTemporary As %Boolean [ InitialExpression = "0" ];
 
 Property anonymat As %String;
 
 /// Marital status
-Property maritalStatus As %String(MAXLEN=1,VALUELIST = ",C,P,D,V,U,A,M,S");
+Property maritalStatus As %String(MAXLEN = 1, VALUELIST = ",C,P,D,V,U,A,M,S");
 
 Property professionalCategory As %String(MAXLEN = 250);
 
@@ -56,6 +59,29 @@ Property professionalCategory As %String(MAXLEN = 250);
 Property DOD As %Date;
 
 Property createdBy As data.users;
+
+/// Lookup key of the patient referential (training.referential.PatientOperation): not unique, the existing data may hold duplicates
+Index IPPIdx On IPP;
+
+Index NationalityCountryIdx On nationalityCountry;
+
+ForeignKey FKPatientNationality(nationalityCountry) References ref.country();
+
+/// Real-time update of the analytics cube PatientReferentiel (training.analytics.PatientCube), without DSTIME. Nothing is done when the cube does not exist.
+Trigger CubeInsert [ Event = INSERT, Foreach = row/object, Time = AFTER ]
+{
+	Do ##class(training.analytics.CubeSync).Process({ID},"Création")
+}
+
+Trigger CubeUpdate [ Event = UPDATE, Foreach = row/object, Time = AFTER ]
+{
+	Do ##class(training.analytics.CubeSync).Process({ID})
+}
+
+Trigger CubeDelete [ Event = DELETE, Foreach = row/object, Time = AFTER ]
+{
+	Do ##class(training.analytics.CubeSync).Delete({ID})
+}
 
 Storage Default
 {
@@ -134,6 +160,9 @@ Storage Default
 </Value>
 <Value name="25">
 <Value>createdBy</Value>
+</Value>
+<Value name="26">
+<Value>nationalityCountry</Value>
 </Value>
 </Data>
 <DataLocation>^data.patientD</DataLocation>

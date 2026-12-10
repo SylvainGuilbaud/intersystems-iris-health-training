@@ -1,0 +1,28 @@
+# Prometheus: scrapes the metrics API of both IRIS instances through the Web Gateway (Docker network only, no authentication on
+# /api/monitor). Series: iris_* (system, native interoperability) and training_* (application flows, adm.metrics.SAM).
+global:
+  scrape_interval: 15s
+  evaluation_interval: 30s
+
+scrape_configs:
+  - job_name: iris
+    scheme: http
+    static_configs:
+      - targets: ["webgateway:80"]
+        labels:
+          __metrics_path__: /iris-health-training-dev/api/monitor/metrics
+          instance: iris-health-training-dev
+          env: dev
+      - targets: ["webgateway:80"]
+        labels:
+          __metrics_path__: /iris-health-training-prod/api/monitor/metrics
+          instance: iris-health-training-prod
+          env: prod
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: loki
+    static_configs:
+      - targets: ["loki:3100"]

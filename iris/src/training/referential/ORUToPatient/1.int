@@ -1,0 +1,31 @@
+ROUTINE training.referential.ORUToPatient.1 [Type=INT,Generated]
+ ;training.referential.ORUToPatient.1
+ ;Generated for class training.referential.ORUToPatient.  Do NOT edit. 12/10/2026 11:56:28AM
+ ;;324C774E;training.referential.ORUToPatient
+ ;
+GetSourceType() methodimpl {
+ Quit "EnsLib.HL7.Message" }
+GetTargetType(pCreate) methodimpl {
+ Set pCreate=""
+ Quit "training.referential.msg.PatientRequest" }
+Transform(source,target,aux) methodimpl {
+	Set tSC = 1
+	Try {
+		// keep the MSH and the first PID of the message (segments are separated by a carriage return)
+		Set tAll = source.OutputToString(, .tSC)
+		Quit:('tSC)
+		Set (tMSH, tPID) = ""
+		For i = 1:1:$Length(tAll, $Char(13)) {
+			Set tLine = $Piece(tAll, $Char(13), i)
+			Set:((tMSH = "") && ($Extract(tLine, 1, 3) = "MSH")) tMSH = tLine
+			Set:((tPID = "") && ($Extract(tLine, 1, 3) = "PID")) tPID = tLine
+		}
+		// no PID: an empty identity, which the operation rejects with a clear message (no IPP)
+		Set tFlat = ##class(EnsLib.HL7.Message).ImportFromString(tMSH _ $Char(13) _ $Select(tPID '= "": tPID _ $Char(13), 1: ""), .tSC)
+		Quit:('tSC)
+		Set tFlat.DocType = "2.5:ADT_A01"
+		Set tSC = ##class(training.referential.ADTToPatient).Transform(tFlat, .target, .aux)
+	} Catch ex {
+		Set tSC = ex.AsStatus()
+	}
+	Quit tSC }

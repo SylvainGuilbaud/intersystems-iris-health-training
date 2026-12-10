@@ -1,0 +1,110 @@
+ROUTINE training.referential.ADTToPatient.1 [Type=INT,Generated]
+ ;training.referential.ADTToPatient.1
+ ;Generated for class training.referential.ADTToPatient.  Do NOT edit. 12/10/2026 11:56:27AM
+ ;;30304479;training.referential.ADTToPatient
+ ;
+GetSourceDocType() methodimpl {
+ Quit "HL7v25IHE:ADT_AXX" }
+GetSourceType() methodimpl {
+ Quit "EnsLib.HL7.Message" }
+GetTargetType(pCreate) methodimpl {
+ Set pCreate="new"
+ Quit "training.referential.msg.PatientRequest" }
+Transform(source,target,aux="") [ process,context ] methodimpl {
+	Set (tSC,tSCTrans,tSCGet)=1,tSchemaIsLocked=0,$ZE=""
+	Try {
+		Set:""=source.DocType tBlankSrc=1, source.DocType="HL7v25IHE:ADT_AXX"
+		Set target = ##class(training.referential.msg.PatientRequest).%New()
+		If '$IsObject(target) Set tSC=%objlasterror Quit
+		Do:$S($D(%Ensemble("DoTrace")):%Ensemble("DoTrace"),1:##class(Ens.Util.Trace).DoTrace()) ##class(Ens.Util.Trace).WriteTrace("xform",$classname(),"Transform","transform from source "_source_$S(source.%Extends("%Persistent"):"/"_source.%Id(),1:"")_" to target "_target_$S(target.%Extends("%Persistent"):"/"_target.%Id(),1:"")_"")
+		If $S($D(%Ensemble("Config","LockHL7Schemas"),tLock)#2:tLock,1:$G(^Ens.Config("LockHL7Schemas"),1)) {
+			LOCK +^EnsHL7.Schema#"S":$zu(115,4)
+			Set tSchemaIsLocked = $TEST
+			If 'tSchemaIsLocked {
+				If '+$G(%Ensemble("LockHL7Schemas","Failed")) {
+					Set %Ensemble("LockHL7Schemas","Failed")=1
+					Do ##class(Ens.Util.Log).LogWarning($classname(),"Transform",$$FormatMsg^%occMessages("Ensemble","HL7SchemaLocked",$Job,$zu(115,4)))
+				}
+			} Else {
+				Kill %Ensemble("LockHL7Schemas","Failed")
+			}
+		}
+		Do:source.SchemaUpdatedSinceLastBuild() source.BuildMap(,1,1)
+		Try { Set target.IPP=##class(training.referential.Util).IPP(source) }
+		Catch ex { If (..#IGNOREMISSINGSOURCE&&($$GetOneStatusText^%apiOBJ(ex.AsStatus())["<INVALID OREF>")) { Set tSC = 1 } Else { Set tSC=ex.AsStatus() } }
+		If ('tSC) Quit
+		Try { Set target.INS=##class(training.referential.Util).INS(source) }
+		Catch ex { If (..#IGNOREMISSINGSOURCE&&($$GetOneStatusText^%apiOBJ(ex.AsStatus())["<INVALID OREF>")) { Set tSC = 1 } Else { Set tSC=ex.AsStatus() } }
+		If ('tSC) Quit
+		Try { Set target.SSN=$Extract(##class(training.referential.Util).PidValue(source,"19"),1,20) }
+		Catch ex { If (..#IGNOREMISSINGSOURCE&&($$GetOneStatusText^%apiOBJ(ex.AsStatus())["<INVALID OREF>")) { Set tSC = 1 } Else { Set tSC=ex.AsStatus() } }
+		If ('tSC) Quit
+		Try { Set target.lastName=##class(training.referential.Util).LastName(source) }
+		Catch ex { If (..#IGNOREMISSINGSOURCE&&($$GetOneStatusText^%apiOBJ(ex.AsStatus())["<INVALID OREF>")) { Set tSC = 1 } Else { Set tSC=ex.AsStatus() } }
+		If ('tSC) Quit
+		Try { Set target.birthName=##class(training.referential.Util).BirthName(source) }
+		Catch ex { If (..#IGNOREMISSINGSOURCE&&($$GetOneStatusText^%apiOBJ(ex.AsStatus())["<INVALID OREF>")) { Set tSC = 1 } Else { Set tSC=ex.AsStatus() } }
+		If ('tSC) Quit
+		Try { Set target.firstName=##class(training.referential.Util).FirstName(source) }
+		Catch ex { If (..#IGNOREMISSINGSOURCE&&($$GetOneStatusText^%apiOBJ(ex.AsStatus())["<INVALID OREF>")) { Set tSC = 1 } Else { Set tSC=ex.AsStatus() } }
+		If ('tSC) Quit
+		Try { Set target.sex=##class(training.referential.Util).Sex(source) }
+		Catch ex { If (..#IGNOREMISSINGSOURCE&&($$GetOneStatusText^%apiOBJ(ex.AsStatus())["<INVALID OREF>")) { Set tSC = 1 } Else { Set tSC=ex.AsStatus() } }
+		If ('tSC) Quit
+		Try { Set target.DOB=##class(training.referential.Util).Date(##class(training.referential.Util).PidValue(source,"7")) }
+		Catch ex { If (..#IGNOREMISSINGSOURCE&&($$GetOneStatusText^%apiOBJ(ex.AsStatus())["<INVALID OREF>")) { Set tSC = 1 } Else { Set tSC=ex.AsStatus() } }
+		If ('tSC) Quit
+		Try { Set target.DOD=##class(training.referential.Util).Date(##class(training.referential.Util).PidValue(source,"29")) }
+		Catch ex { If (..#IGNOREMISSINGSOURCE&&($$GetOneStatusText^%apiOBJ(ex.AsStatus())["<INVALID OREF>")) { Set tSC = 1 } Else { Set tSC=ex.AsStatus() } }
+		If ('tSC) Quit
+		Try { Set target.email=##class(training.referential.Util).Phone(source,"email") }
+		Catch ex { If (..#IGNOREMISSINGSOURCE&&($$GetOneStatusText^%apiOBJ(ex.AsStatus())["<INVALID OREF>")) { Set tSC = 1 } Else { Set tSC=ex.AsStatus() } }
+		If ('tSC) Quit
+		Try { Set target.mobilePhone=##class(training.referential.Util).Phone(source,"mobile") }
+		Catch ex { If (..#IGNOREMISSINGSOURCE&&($$GetOneStatusText^%apiOBJ(ex.AsStatus())["<INVALID OREF>")) { Set tSC = 1 } Else { Set tSC=ex.AsStatus() } }
+		If ('tSC) Quit
+		Try { Set target.phone=##class(training.referential.Util).Phone(source,"phone") }
+		Catch ex { If (..#IGNOREMISSINGSOURCE&&($$GetOneStatusText^%apiOBJ(ex.AsStatus())["<INVALID OREF>")) { Set tSC = 1 } Else { Set tSC=ex.AsStatus() } }
+		If ('tSC) Quit
+		Try { Set target.otherPhone=##class(training.referential.Util).OtherPhone(source) }
+		Catch ex { If (..#IGNOREMISSINGSOURCE&&($$GetOneStatusText^%apiOBJ(ex.AsStatus())["<INVALID OREF>")) { Set tSC = 1 } Else { Set tSC=ex.AsStatus() } }
+		If ('tSC) Quit
+		Try { Set target.street=##class(training.referential.Util).Address(source,"Street") }
+		Catch ex { If (..#IGNOREMISSINGSOURCE&&($$GetOneStatusText^%apiOBJ(ex.AsStatus())["<INVALID OREF>")) { Set tSC = 1 } Else { Set tSC=ex.AsStatus() } }
+		If ('tSC) Quit
+		Try { Set target.postalCode=##class(training.referential.Util).Address(source,"PostalCode") }
+		Catch ex { If (..#IGNOREMISSINGSOURCE&&($$GetOneStatusText^%apiOBJ(ex.AsStatus())["<INVALID OREF>")) { Set tSC = 1 } Else { Set tSC=ex.AsStatus() } }
+		If ('tSC) Quit
+		Try { Set target.city=##class(training.referential.Util).Address(source,"City") }
+		Catch ex { If (..#IGNOREMISSINGSOURCE&&($$GetOneStatusText^%apiOBJ(ex.AsStatus())["<INVALID OREF>")) { Set tSC = 1 } Else { Set tSC=ex.AsStatus() } }
+		If ('tSC) Quit
+		Try { Set target.country=##class(training.referential.Util).Address(source,"Country") }
+		Catch ex { If (..#IGNOREMISSINGSOURCE&&($$GetOneStatusText^%apiOBJ(ex.AsStatus())["<INVALID OREF>")) { Set tSC = 1 } Else { Set tSC=ex.AsStatus() } }
+		If ('tSC) Quit
+		Try { Set target.nationality=$Extract(##class(training.referential.Util).PidValue(source,"28.1"),1,50) }
+		Catch ex { If (..#IGNOREMISSINGSOURCE&&($$GetOneStatusText^%apiOBJ(ex.AsStatus())["<INVALID OREF>")) { Set tSC = 1 } Else { Set tSC=ex.AsStatus() } }
+		If ('tSC) Quit
+		Try { Set target.maritalStatus=##class(training.referential.Util).MaritalStatus(source) }
+		Catch ex { If (..#IGNOREMISSINGSOURCE&&($$GetOneStatusText^%apiOBJ(ex.AsStatus())["<INVALID OREF>")) { Set tSC = 1 } Else { Set tSC=ex.AsStatus() } }
+		If ('tSC) Quit
+		Try { Set target.status=##class(training.referential.Util).Status(source) }
+		Catch ex { If (..#IGNOREMISSINGSOURCE&&($$GetOneStatusText^%apiOBJ(ex.AsStatus())["<INVALID OREF>")) { Set tSC = 1 } Else { Set tSC=ex.AsStatus() } }
+		If ('tSC) Quit
+		Try { Set target.eventType=##class(training.referential.Util).EventType(source) }
+		Catch ex { If (..#IGNOREMISSINGSOURCE&&($$GetOneStatusText^%apiOBJ(ex.AsStatus())["<INVALID OREF>")) { Set tSC = 1 } Else { Set tSC=ex.AsStatus() } }
+		If ('tSC) Quit
+		Try { Set target.messageControlId=$Extract(source.GetValueAt("MSH:10",,.tSCGet,..#TREATEMPTYREPEATINGFIELDASNULL),1,50) }
+		Catch ex { If (..#IGNOREMISSINGSOURCE&&($$GetOneStatusText^%apiOBJ(ex.AsStatus())["<INVALID OREF>")) { Set tSC = 1 } Else { Set tSC=ex.AsStatus() } }
+		If ('tSC) Quit
+	} Catch thrownErr {
+		If $ZE="" {
+			Set tSC=thrownErr.AsStatus()
+			Do ##class(Ens.Util.Log).LogStatus($classname(),"Transform",tSC)
+		} Else {
+			Set tSC=##class(Ens.Util.Error).EnsSystemError($classname(),"Transform")
+		}
+	}
+	LOCK:tSchemaIsLocked -^EnsHL7.Schema#"S"
+	If ('tSCTrans) Do ##class(Ens.Util.Log).LogStatus($classname(),"Transform",tSCTrans)  Quit:(''tSC) tSCTrans
+	Set:$G(tBlankSrc) source.DocType=""
+	Quit tSC }
