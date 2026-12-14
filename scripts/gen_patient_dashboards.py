@@ -87,7 +87,7 @@ def widget(name, title, pivot_name, kind, row, col, rows, cols, filters=()):
     head = (f'<widget name="{escape(name)}" type="{wtype}" subtype="{subtype}" subtypeClass="{subclass}" '
             f'title="{escape(title, quote=True)}" dataSource="{PIVOT_DIR}/{pivot_name}.pivot" dataLink="" drillDownDataSource="" '
             f'width="200" height="200" sidebarContent="" showSidebar="false" sidebarWidth="" maximized="false" homeRowL="{row}" '
-            f'homeColL="{col}" colSpanL="{cols}" rowSpanL="{rows}" showToolbar="true" showToolbarBottomBorder="true" '
+            f'homeColL="{col}" colSpanL="{cols}" rowSpanL="{rows}" homeRowP="{row}" homeColP="{col}" colSpanP="{cols}" rowSpanP="{rows}" showToolbar="true" showToolbarBottomBorder="true" '
             f'showToolbarOnlyWhenMaximized="false" colorToolbar="#F0F0F0" opacityToolbar="1" backgroundColor="#F0F0F0" opacity="1" '
             f'theme="" dataColorList="">')
     controls = "".join(
@@ -101,7 +101,7 @@ def dashboard(name, title, description, widgets):
     attrs = (f'xmlns="http://www.intersystems.com/deepsee/library" name="{escape(name)}" folderName="{DASH_DIR}" title="{escape(title, quote=True)}" '
              f'description="{escape(description, quote=True)}" keywords="" owner="" shared="true" public="true" locked="false" resource="" '
              f'timeCreated="{TIME}" createdBy="_SYSTEM" category="" bookCover="" scheme="" worklistCount="2" snapTo="true" snapGrid="true" '
-             f'gridRows="16" gridCols="12" canResize="true" canModify="true" showTitleBar="true" titleBarOpacity="" titleBarColor="" '
+             f'gridRows="24" gridCols="12" canResize="true" canModify="true" showTitleBar="true" titleBarOpacity="" titleBarColor="" '
              f'selectedTitleBarOpacity="" selectedTitleBarColor="" titleBarTextColor="" selectedTitleBarTextColor="" titleBarFont="" '
              f'companyName="" companyLogo="" companyStyle="" backgroundColor="white" backgroundImage="none" backgroundRepeat="no-repeat" '
              f'backgroundSize="100% 100%" backgroundOpacity="1" widgetBorders="1px solid #F0F0F0" widgetBordersSwitch="edit" '
@@ -121,7 +121,6 @@ def main():
         "Synthese": pivot("Synthese", "Synthèse par statut d'identité", [dict(spec=f"{STATUT}.Members")],
                           ["Patients", "Temporaires", "Decedes", "Age"], totals=True),
         "Statut": pivot("Statut", "Patients par statut d'identité", [dict(spec=f"{STATUT}.Members")], PATIENTS),
-        "Sexe": pivot("Sexe", "Patients par sexe", [dict(spec=f"{SEXE}.Members")], PATIENTS),
         "TrancheAge": pivot("TrancheAge", "Patients par tranche d'âge", [dict(spec=f"{AGE}.Members")], PATIENTS),
         "Nationalite": pivot("Nationalite", "Nationalités les plus fréquentes", top(NATIONALITE, 10), PATIENTS),
         "Departement": pivot("Departement", "Départements de domicile les plus fréquents", top(DEPARTEMENT, 10), PATIENTS),
@@ -129,20 +128,19 @@ def main():
         # où les deux séries partagent le même axe des jours
         "ActiviteParJour": pivot("ActiviteParJour", "Activité du référentiel par jour (30 derniers jours)",
                                  [dict(spec=f"{JOUR_ACT}.&[NOW-30]:&[NOW]")], ["Evenements"],
-                                 columns=[dict(spec=f"{TYPE_ACT}.Members")], cube="PATIENTACTIVITE"),
+                                 columns=[dict(spec=f"EXCEPT({TYPE_ACT}.Members,{TYPE_ACT}.&[Suppression])")], cube="PATIENTACTIVITE"),
         "MajAujourdhui": pivot("MajAujourdhui", "Patients mis à jour aujourd'hui, par heure",
                                [dict(spec=f"{HEURE}.Members")], PATIENTS, filters=[(MAJ, "&[NOW]", "Aujourd'hui")]),
     }
     filters = [(STATUT, "Statut"), (SEXE, "Sexe"), (AGE, "Tranche d'âge"), (DEPARTEMENT, "Département"), (NATIONALITE, "Nationalité")]
     widgets = [
-        widget("Synthese", "Synthèse par statut d'identité", "Synthese", "pivot", 0, 0, 3, 12, filters=filters),
-        widget("Statut", "Statut d'identité", "Statut", "pie", 3, 0, 4, 4),
-        widget("Sexe", "Sexe", "Sexe", "pie", 3, 4, 4, 4),
-        widget("TrancheAge", "Tranche d'âge", "TrancheAge", "column", 3, 8, 4, 4),
-        widget("Activite", "Créations et mises à jour par jour", "ActiviteParJour", "line", 7, 0, 4, 12),
-        widget("Aujourdhui", "Mis à jour aujourd'hui, par heure", "MajAujourdhui", "column", 11, 0, 4, 4),
-        widget("Departements", "Départements de domicile (top 10)", "Departement", "bar", 11, 4, 4, 4),
-        widget("Nationalites", "Nationalités (top 10)", "Nationalite", "bar", 11, 8, 4, 4),
+        widget("TrancheAge", "Tranche d'âge", "TrancheAge", "column", 0, 0, 8, 4),
+        widget("Statut", "Statut d'identité", "Statut", "pie", 0, 4, 8, 4),
+        widget("Aujourdhui", "Mis à jour aujourd'hui, par heure", "MajAujourdhui", "column", 0, 8, 8, 4),
+        widget("Activite", "Créations et mises à jour par jour", "ActiviteParJour", "line", 8, 0, 16, 4),
+        widget("Departements", "Départements de domicile (top 10)", "Departement", "bar", 8, 4, 10, 4),
+        widget("Nationalites", "Nationalités (top 10)", "Nationalite", "bar", 8, 8, 10, 4),
+        widget("Synthese", "Synthèse par statut d'identité", "Synthese", "pivot", 18, 4, 6, 8, filters=filters),
     ]
     for name, xml in pivots.items():
         (OUT / f"{DASH_DIR}-Pivots-{name}.pivot.xml").write_text(xml, encoding="utf-8")
