@@ -24,26 +24,58 @@ Le déploiement sur **AWS** a son propre chapitre ([§ AWS](#aws--déploiement-k
 
 ## 1. Ce que l'on met en place
 
+**Portail de gestion : connexion d'une personne (navigateur).**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Navigateur
+    participant N as nginx<br/>(TLS, 443)
+    participant P as oauth2-proxy
+    participant K as Keycloak<br/>(royaume iris)
+    participant W as Web Gateway
+    participant I as IRIS
+
+    U->>N: GET /csp/sys/... (HTTPS)
+    N->>P: auth_request
+    P-->>N: 401 (pas de session)
+    N-->>U: 302 vers la connexion Keycloak
+    U->>K: connexion (code + PKCE S256)
+    K-->>U: 302 vers /oauth2/callback avec le code
+    U->>N: GET /oauth2/callback?code=...
+    N->>P: transmet
+    P->>K: échange du code contre les jetons (back-channel)
+    K-->>P: jeton d'accès (5 min) + jeton de rafraîchissement
+    P-->>U: cookie de session (_iris_oauth2) + 302 vers la page demandée
+    U->>N: GET /csp/sys/... (avec le cookie)
+    N->>P: auth_request
+    P-->>N: 202 + jeton d'accès
+    N->>W: requête + Authorization: Bearer jeton
+    W->>I: requête
+    Note over I: resource server keycloak-iris-api<br/>signature du JWT (JWKS), audience iris-api<br/>utilisateur = preferred_username, rôles IRIS = revendication roles
+    I-->>U: page du portail (200), ou 403 si le rôle est insuffisant
 ```
-                         HTTPS (443, nginx)
- Navigateur ───────────────────────────────────────────────┐
-                                                           ▼
-   1. /iris-health-training-dev/csp/sys/...        ┌──────────────┐  auth_request   ┌───────────────┐
-      (portail de gestion)  ─────────────────────► │    nginx     │ ──────────────► │ oauth2-proxy  │
-   2. pas de session : 302 vers Keycloak           │ (TLS, 443)   │ ◄────────────── │ (cookie de    │
-   3. connexion Keycloak (code + PKCE)             └──────┬───────┘  jeton d'accès  │  session)     │
-   4. nginx ajoute  Authorization: Bearer <jeton>         │                         └──────┬────────┘
-                                                          ▼                                │ OIDC
- Applications / outils (HL7 HTTP, API)            ┌──────────────┐                  ┌──────▼────────┐
-   Authorization: Bearer <jeton> ───────────────► │ Web Gateway  │                  │   Keycloak    │
-   (obtenu par client_credentials)                └──────┬───────┘                  │ realm « iris »│
-                                                         ▼                          └───────────────┘
-                                                 ┌──────────────┐
-                                                 │     IRIS     │  resource server « keycloak-iris-api »
-                                                 │              │  - vérifie la signature du JWT (JWKS)
-                                                 └──────────────┘  - audience = iris-api
-                                                                   - utilisateur = preferred_username
-                                                                   - rôles IRIS = revendication « roles »
+
+**API HTTP (HL7, REST, FHIR) : appel d'une application.**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as Application / outil
+    participant K as Keycloak<br/>(royaume iris)
+    participant W as Web Gateway
+    participant I as IRIS
+
+    A->>K: POST /token (client_credentials, client iris-service)
+    K-->>A: jeton d'accès (JWT, 5 min)
+    A->>W: requête + Authorization: Bearer jeton
+    W->>I: requête
+    Note over I: resource server keycloak-iris-api<br/>signature du JWT (JWKS), audience iris-api<br/>utilisateur = preferred_username, rôles IRIS = revendication roles
+    alt jeton valide
+        I-->>A: réponse du service (par exemple RSP^K11)
+    else jeton falsifié, expiré ou absent
+        I-->>A: page « Login IRIS » (statut 200, sans la réponse du service)
+    end
 ```
 
 Deux chemins d'accès, **un seul mécanisme côté IRIS** (le jeton Keycloak) :

@@ -16,14 +16,28 @@ Tout ce qui est décrit a été exécuté et testé **en local** (conteneur `iri
 
 ## 1. Ce que l'on met en place
 
-```
- Navigateur / outil  --(identifiant + mot de passe LDAP)-->  IRIS (portail /csp/sys, port 80)
-                                                                |
-                                          1. recherche l'utilisateur   (uid=<identifiant>, compte « readonly »)
-                                          2. vérifie son mot de passe  (liaison avec le DN de l'utilisateur)
-                                          3. lit son attribut memberOf (ses groupes)
-                                                                v
-                                                   OpenLDAP de démonstration (conteneur « ldap », réseau Docker uniquement)
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Navigateur / outil
+    participant I as IRIS<br/>(portail /csp/sys, port 80)
+    participant L as OpenLDAP de démonstration<br/>(conteneur ldap, réseau Docker)
+
+    U->>I: identifiant + mot de passe LDAP
+    Note over I,L: 1. Recherche de l'utilisateur
+    I->>L: liaison du compte de recherche (cn=readonly)
+    I->>L: recherche (uid=identifiant), lecture de memberOf
+    L-->>I: DN de l'utilisateur + ses groupes
+    Note over I,L: 2. Vérification du mot de passe
+    I->>L: liaison avec le DN de l'utilisateur et son mot de passe
+    alt liaison acceptée
+        L-->>I: succès
+        Note over I: 3. Rôles IRIS déduits des groupes<br/>(intersystems-Role-X devient le rôle X)
+        I-->>U: page du portail (200), ou 403 si le rôle est insuffisant
+    else liaison refusée / utilisateur inconnu
+        L-->>I: échec
+        I-->>U: page « Login IRIS »
+    end
 ```
 
 C'est la méthode **LDAP native d'IRIS** : IRIS interroge lui-même l'annuaire, sans passer par Keycloak. Le portail en HTTPS (`https://localhost/…`) reste, lui, derrière la
