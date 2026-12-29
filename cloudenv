@@ -1,3 +1,4 @@
 export ACCESS_KEY_FILENAME=./iris/key/IRIS-Health-TRAINING.pem
 export PUBLIC_DNS=ec2-63-177-72-122.eu-central-1.compute.amazonaws.com
 export CLOUD_USERNAME=ubuntu
+export PUBLIC_HOST=63-177-72-122.sslip.io

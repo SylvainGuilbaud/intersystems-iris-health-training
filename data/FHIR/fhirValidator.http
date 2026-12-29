@@ -1,0 +1,380 @@
+### FR Core 2.2.0 - $validate defect reproduction (IRIS for Health 2026.3, build 212U) - run against aws-dev
+### REST Client extension (humao.rest-client). Server: AWS dev instance (container iris-health-training-dev, behind the web gateway, /iris-health-training-dev prefix)
+### Credentials: IRIS_AWS_USER / IRIS_AWS_PASSWORD from http/.env (git-ignored), same as http/test.http.
+### Prerequisite: the FR Core 2.2.0 package must be loaded on the FHIR endpoint below (deploy-fr-fhir-repo.sh targets a local container, not AWS).
+###
+### Binding under test: Patient.identifier(PI slice).use  (type 'code', binding 'required')
+###   ValueSet https://hl7.fr/ig/fhir/core/ValueSet/fr-core-vs-patient-identifier-use-pi|2.2.0
+###   compose = include ValueSet identifier-use|4.0.1  MINUS  exclude http://hl7.org/fhir/identifier-use#official
+###   => expected members: usual, temp, secondary, old   (official is NOT allowed)
+###
+### Root cause hypothesis: the validator's memberOf() on a bare 'code' element has no system of its own,
+### so it picks up the system of the sibling element identifier.system instead of
+### http://hl7.org/fhir/identifier-use.
+
+# aws-dev: web gateway + instance prefix + FHIR endpoint (adjust the namespace/path if FR Core lives elsewhere). No trailing slash.
+@fhir = http://ec2-63-177-72-122.eu-central-1.compute.amazonaws.com/iris-health-training-dev/csp/healthshare/training/fhir/r4
+@profile = https://hl7.fr/ig/fhir/core/StructureDefinition/fr-core-patient%7C2.2.0
+
+
+### 1. usual, identifier.system = https://example.org/sid/ipp   [BUG: false negative]
+# EXPECTED: no error. 'usual' belongs to the value set (include identifier-use minus 'official').
+# ACTUAL  : 2 errors (severity=error):
+#   - "Code 'usual' in system 'https://example.org/sid/ipp' is not a valid member of ValueSet ...fr-core-vs-patient-identifier-use-pi"
+#   - "generated-fr-core-patient-6: Constraint violation: ... memberOf(...'required')"
+# GAP     : the code is looked up in identifier.system (the IPP namespace) instead of
+#           http://hl7.org/fhir/identifier-use, so a valid code is rejected.
+POST {{fhir}}/Patient/$validate?profile={{profile}}
+Authorization: Basic {{$dotenv IRIS_AWS_USER}} {{$dotenv IRIS_AWS_PASSWORD}}
+Content-Type: application/fhir+json
+Accept: application/fhir+json
+
+{
+  "resourceType": "Patient",
+  "identifier": [
+    {
+      "use": "usual",
+      "type": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+            "code": "PI"
+          }
+        ]
+      },
+      "value": "123456",
+      "system": "https://example.org/sid/ipp"
+    }
+  ],
+  "name": [
+    {
+      "use": "official",
+      "family": "TEST",
+      "given": [
+        "Fictif"
+      ]
+    }
+  ],
+  "gender": "female",
+  "birthDate": "1980-01-01"
+}
+
+### 2. secondary, same payload   [BUG: false negative]
+# EXPECTED: no error. ACTUAL: same 2 errors as case 1 (code 'secondary' searched in 'https://example.org/sid/ipp').
+# GAP     : identical to case 1.
+POST {{fhir}}/Patient/$validate?profile={{profile}}
+Authorization: Basic {{$dotenv IRIS_AWS_USER}} {{$dotenv IRIS_AWS_PASSWORD}}
+Content-Type: application/fhir+json
+Accept: application/fhir+json
+
+{
+  "resourceType": "Patient",
+  "identifier": [
+    {
+      "use": "secondary",
+      "type": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+            "code": "PI"
+          }
+        ]
+      },
+      "value": "123456",
+      "system": "https://example.org/sid/ipp"
+    }
+  ],
+  "name": [
+    {
+      "use": "official",
+      "family": "TEST",
+      "given": [
+        "Fictif"
+      ]
+    }
+  ],
+  "gender": "female",
+  "birthDate": "1980-01-01"
+}
+
+### 3. temp, same payload   [BUG: false negative]
+# EXPECTED: no error. ACTUAL: same 2 errors as case 1 (code 'temp' searched in 'https://example.org/sid/ipp').
+# GAP     : identical to case 1.
+POST {{fhir}}/Patient/$validate?profile={{profile}}
+Authorization: Basic {{$dotenv IRIS_AWS_USER}} {{$dotenv IRIS_AWS_PASSWORD}}
+Content-Type: application/fhir+json
+Accept: application/fhir+json
+
+{
+  "resourceType": "Patient",
+  "identifier": [
+    {
+      "use": "temp",
+      "type": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+            "code": "PI"
+          }
+        ]
+      },
+      "value": "123456",
+      "system": "https://example.org/sid/ipp"
+    }
+  ],
+  "name": [
+    {
+      "use": "official",
+      "family": "TEST",
+      "given": [
+        "Fictif"
+      ]
+    }
+  ],
+  "gender": "female",
+  "birthDate": "1980-01-01"
+}
+
+### 4. old, same payload   [BUG: false negative]
+# EXPECTED: no error. ACTUAL: same 2 errors as case 1 (code 'old' searched in 'https://example.org/sid/ipp').
+# GAP     : identical to case 1. Every allowed value is rejected, so any FR Core Patient with a PI identifier is reported non conformant.
+POST {{fhir}}/Patient/$validate?profile={{profile}}
+Authorization: Basic {{$dotenv IRIS_AWS_USER}} {{$dotenv IRIS_AWS_PASSWORD}}
+Content-Type: application/fhir+json
+Accept: application/fhir+json
+
+{
+  "resourceType": "Patient",
+  "identifier": [
+    {
+      "use": "old",
+      "type": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+            "code": "PI"
+          }
+        ]
+      },
+      "value": "123456",
+      "system": "https://example.org/sid/ipp"
+    }
+  ],
+  "name": [
+    {
+      "use": "official",
+      "family": "TEST",
+      "given": [
+        "Fictif"
+      ]
+    }
+  ],
+  "gender": "female",
+  "birthDate": "1980-01-01"
+}
+
+### 5. official, identifier.system = https://example.org/sid/ipp   [error is right, for the wrong reason]
+# EXPECTED: 1 error (official is excluded from the value set).
+# ACTUAL  : 2 errors, same as case 1.
+# GAP     : the outcome matches only by accident. The message is identical for allowed and excluded
+#           codes, so it is impossible to tell a real violation from the bug.
+POST {{fhir}}/Patient/$validate?profile={{profile}}
+Authorization: Basic {{$dotenv IRIS_AWS_USER}} {{$dotenv IRIS_AWS_PASSWORD}}
+Content-Type: application/fhir+json
+Accept: application/fhir+json
+
+{
+  "resourceType": "Patient",
+  "identifier": [
+    {
+      "use": "official",
+      "type": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+            "code": "PI"
+          }
+        ]
+      },
+      "value": "123456",
+      "system": "https://example.org/sid/ipp"
+    }
+  ],
+  "name": [
+    {
+      "use": "official",
+      "family": "TEST",
+      "given": [
+        "Fictif"
+      ]
+    }
+  ],
+  "gender": "female",
+  "birthDate": "1980-01-01"
+}
+
+### 6. usual, NO identifier.system   [BUG: still a false negative]
+# EXPECTED: no error on 'use' (identifier.system is not constrained by this binding).
+# ACTUAL  : generated-fr-core-patient-6 error is still raised.
+# GAP     : with no system on the sibling element there is nothing to fall back on, so the
+#           generated invariant fails as well. Confirms that memberOf() depends on identifier.system.
+POST {{fhir}}/Patient/$validate?profile={{profile}}
+Authorization: Basic {{$dotenv IRIS_AWS_USER}} {{$dotenv IRIS_AWS_PASSWORD}}
+Content-Type: application/fhir+json
+Accept: application/fhir+json
+
+{
+  "resourceType": "Patient",
+  "identifier": [
+    {
+      "use": "usual",
+      "type": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+            "code": "PI"
+          }
+        ]
+      },
+      "value": "123456"
+    }
+  ],
+  "name": [
+    {
+      "use": "official",
+      "family": "TEST",
+      "given": [
+        "Fictif"
+      ]
+    }
+  ],
+  "gender": "female",
+  "birthDate": "1980-01-01"
+}
+
+### 7. secondary, identifier.system = http://hl7.org/fhir/identifier-use   [WORKAROUND, passes]
+# EXPECTED: no error. ACTUAL: no error.
+# NOTE    : proves the diagnosis. Setting identifier.system to the code system of 'use' makes
+#           the validation succeed. This is semantically wrong data (the IPP namespace is lost),
+#           so it is NOT an acceptable workaround, only a proof.
+POST {{fhir}}/Patient/$validate?profile={{profile}}
+Authorization: Basic {{$dotenv IRIS_AWS_USER}} {{$dotenv IRIS_AWS_PASSWORD}}
+Content-Type: application/fhir+json
+Accept: application/fhir+json
+
+{
+  "resourceType": "Patient",
+  "identifier": [
+    {
+      "use": "secondary",
+      "type": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+            "code": "PI"
+          }
+        ]
+      },
+      "value": "123456",
+      "system": "http://hl7.org/fhir/identifier-use"
+    }
+  ],
+  "name": [
+    {
+      "use": "official",
+      "family": "TEST",
+      "given": [
+        "Fictif"
+      ]
+    }
+  ],
+  "gender": "female",
+  "birthDate": "1980-01-01"
+}
+
+### 8. official, identifier.system = http://hl7.org/fhir/identifier-use   [BUG: false positive]
+# EXPECTED: 1 error, because 'official' is explicitly excluded by the value set.
+# ACTUAL  : no error.
+# GAP     : when identifier.system happens to equal the identifier-use code system, the 'exclude'
+#           clause is not applied. So exclusion is ignored in addition to the wrong system lookup.
+POST {{fhir}}/Patient/$validate?profile={{profile}}
+Authorization: Basic {{$dotenv IRIS_AWS_USER}} {{$dotenv IRIS_AWS_PASSWORD}}
+Content-Type: application/fhir+json
+Accept: application/fhir+json
+
+{
+  "resourceType": "Patient",
+  "identifier": [
+    {
+      "use": "official",
+      "type": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+            "code": "PI"
+          }
+        ]
+      },
+      "value": "123456",
+      "system": "http://hl7.org/fhir/identifier-use"
+    }
+  ],
+  "name": [
+    {
+      "use": "official",
+      "family": "TEST",
+      "given": [
+        "Fictif"
+      ]
+    }
+  ],
+  "gender": "female",
+  "birthDate": "1980-01-01"
+}
+
+### 9. usual, BASE R4 validation (no profile)   [control, passes]
+# EXPECTED: no error. ACTUAL: no error (only warnings/information, e.g. dom-6 narrative).
+# NOTE    : base R4 binding for Identifier.use is a plain 'required' binding with no include/exclude
+#           composition, so the defect does not appear. The problem is specific to FR Core's
+#           composed value set.
+POST {{fhir}}/Patient/$validate
+Authorization: Basic {{$dotenv IRIS_AWS_USER}} {{$dotenv IRIS_AWS_PASSWORD}}
+Content-Type: application/fhir+json
+Accept: application/fhir+json
+
+{
+  "resourceType": "Patient",
+  "identifier": [
+    {
+      "use": "usual",
+      "type": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+            "code": "PI"
+          }
+        ]
+      },
+      "value": "123456",
+      "system": "https://example.org/sid/ipp"
+    }
+  ],
+  "name": [
+    {
+      "use": "official",
+      "family": "TEST",
+      "given": [
+        "Fictif"
+      ]
+    }
+  ],
+  "gender": "female",
+  "birthDate": "1980-01-01"
+}
+
+### 10. Control: the value set itself is known and expands   [passes]
+# EXPECTED: 200 with usual, temp, secondary, old (no 'official').
+# NOTE    : the terminology side is fine, only the memberOf() evaluation in the validator is wrong.
+GET {{fhir}}/ValueSet/$expand?url=https://hl7.fr/ig/fhir/core/ValueSet/fr-core-vs-patient-identifier-use-pi
+Authorization: Basic {{$dotenv IRIS_AWS_USER}} {{$dotenv IRIS_AWS_PASSWORD}}
+Accept: application/fhir+json

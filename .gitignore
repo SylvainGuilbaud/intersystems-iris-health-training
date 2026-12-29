@@ -18,6 +18,7 @@ keycloak/.env
 
 # Local secrets read by REST Client ({{$dotenv}}) from http/test.http
 http/.env
+data/FHIR/.env
 
 # Demo OpenLDAP: secrets, generated LDIF (hashed passwords) and server data
 ldap/secrets.env

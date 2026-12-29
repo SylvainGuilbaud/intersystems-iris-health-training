@@ -1,0 +1,349 @@
+### Extension VS Code "REST Client" (humao.rest-client)
+### Serveur FHIR du container iris-test (port 10773 -> 52773)
+
+@host = http://localhost:10773
+@fhir = {{host}}/csp/healthshare/irisapp/fhir/r4
+@auth = Basic _SYSTEM:SYS
+@bundle = Abby752_Muller251_4444ba29-2c37-094c-228a-f9a42a443f7e.json
+
+### 1. Import du bundle (transaction)
+# Renvoie le code HTTP et l'OperationOutcome avec la vraie erreur
+# (ex: 400 ConditionalRefNotResolved si Location/Organization/Practitioner sont absents)
+POST {{fhir}}
+Authorization: {{auth}}
+Content-Type: application/fhir+json
+Accept: application/fhir+json
+
+< ./{{bundle}}
+
+### 2. Metadata (vérifier que le serveur répond)
+GET {{fhir}}/metadata
+Authorization: {{auth}}
+Accept: application/fhir+json
+
+### 3. Nombre de ressources par type
+GET {{fhir}}/Patient?_summary=count
+Authorization: {{auth}}
+Accept: application/fhir+json
+
+###
+GET {{fhir}}/Location?_summary=count
+Authorization: {{auth}}
+Accept: application/fhir+json
+
+###
+GET {{fhir}}/Organization?_summary=count
+Authorization: {{auth}}
+Accept: application/fhir+json
+
+###
+GET {{fhir}}/Practitioner?_summary=count
+Authorization: {{auth}}
+Accept: application/fhir+json
+
+### 4. Une référence conditionnelle précise (doit renvoyer total=1 pour être résolue)
+GET {{fhir}}/Location?identifier=https://github.com/synthetichealth/synthea|044ef112-a176-3686-8385-f2af139c51bd&_summary=count
+Authorization: {{auth}}
+Accept: application/fhir+json
+
+### ===== $validate FR Core (défaut memberOf / fr-core-vs-patient-identifier-use-pi) =====
+
+### 5. usual (attendu: OK)
+POST {{fhir}}/Patient/$validate?profile=https://hl7.fr/ig/fhir/core/StructureDefinition/fr-core-patient%7C2.2.0
+Authorization: {{auth}}
+Content-Type: application/fhir+json
+Accept: application/fhir+json
+
+{
+  "resourceType": "Patient",
+  "identifier": [
+    {
+      "use": "usual",
+      "type": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+            "code": "PI"
+          }
+        ]
+      },
+      "value": "123456",
+      "system": "https://example.org/sid/ipp"
+    }
+  ],
+  "name": [
+    {
+      "use": "official",
+      "family": "TEST",
+      "given": [
+        "Fictif"
+      ]
+    }
+  ],
+  "gender": "female",
+  "birthDate": "1980-01-01"
+}
+
+
+### 6. secondary (attendu: OK)
+POST {{fhir}}/Patient/$validate?profile=https://hl7.fr/ig/fhir/core/StructureDefinition/fr-core-patient%7C2.2.0
+Authorization: {{auth}}
+Content-Type: application/fhir+json
+Accept: application/fhir+json
+
+{
+  "resourceType": "Patient",
+  "identifier": [
+    {
+      "use": "secondary",
+      "type": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+            "code": "PI"
+          }
+        ]
+      },
+      "value": "123456",
+      "system": "https://example.org/sid/ipp"
+    }
+  ],
+  "name": [
+    {
+      "use": "official",
+      "family": "TEST",
+      "given": [
+        "Fictif"
+      ]
+    }
+  ],
+  "gender": "female",
+  "birthDate": "1980-01-01"
+}
+
+
+### 7. temp (attendu: OK)
+POST {{fhir}}/Patient/$validate?profile=https://hl7.fr/ig/fhir/core/StructureDefinition/fr-core-patient%7C2.2.0
+Authorization: {{auth}}
+Content-Type: application/fhir+json
+Accept: application/fhir+json
+
+{
+  "resourceType": "Patient",
+  "identifier": [
+    {
+      "use": "temp",
+      "type": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+            "code": "PI"
+          }
+        ]
+      },
+      "value": "123456",
+      "system": "https://example.org/sid/ipp"
+    }
+  ],
+  "name": [
+    {
+      "use": "official",
+      "family": "TEST",
+      "given": [
+        "Fictif"
+      ]
+    }
+  ],
+  "gender": "female",
+  "birthDate": "1980-01-01"
+}
+
+
+### 8. old (attendu: OK)
+POST {{fhir}}/Patient/$validate?profile=https://hl7.fr/ig/fhir/core/StructureDefinition/fr-core-patient%7C2.2.0
+Authorization: {{auth}}
+Content-Type: application/fhir+json
+Accept: application/fhir+json
+
+{
+  "resourceType": "Patient",
+  "identifier": [
+    {
+      "use": "old",
+      "type": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+            "code": "PI"
+          }
+        ]
+      },
+      "value": "123456",
+      "system": "https://example.org/sid/ipp"
+    }
+  ],
+  "name": [
+    {
+      "use": "official",
+      "family": "TEST",
+      "given": [
+        "Fictif"
+      ]
+    }
+  ],
+  "gender": "female",
+  "birthDate": "1980-01-01"
+}
+
+
+### 9. official (attendu: erreur, valeur exclue)
+POST {{fhir}}/Patient/$validate?profile=https://hl7.fr/ig/fhir/core/StructureDefinition/fr-core-patient%7C2.2.0
+Authorization: {{auth}}
+Content-Type: application/fhir+json
+Accept: application/fhir+json
+
+{
+  "resourceType": "Patient",
+  "identifier": [
+    {
+      "use": "official",
+      "type": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+            "code": "PI"
+          }
+        ]
+      },
+      "value": "123456",
+      "system": "https://example.org/sid/ipp"
+    }
+  ],
+  "name": [
+    {
+      "use": "official",
+      "family": "TEST",
+      "given": [
+        "Fictif"
+      ]
+    }
+  ],
+  "gender": "female",
+  "birthDate": "1980-01-01"
+}
+
+
+### 10. usual SANS identifier.system (confirme la confusion de système)
+POST {{fhir}}/Patient/$validate?profile=https://hl7.fr/ig/fhir/core/StructureDefinition/fr-core-patient%7C2.2.0
+Authorization: {{auth}}
+Content-Type: application/fhir+json
+Accept: application/fhir+json
+
+{
+  "resourceType": "Patient",
+  "identifier": [
+    {
+      "use": "usual",
+      "type": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+            "code": "PI"
+          }
+        ]
+      },
+      "value": "123456"
+    }
+  ],
+  "name": [
+    {
+      "use": "official",
+      "family": "TEST",
+      "given": [
+        "Fictif"
+      ]
+    }
+  ],
+  "gender": "female",
+  "birthDate": "1980-01-01"
+}
+
+
+### 11. usual avec identifier.system = http://hl7.org/fhir/identifier-use (idem)
+POST {{fhir}}/Patient/$validate?profile=https://hl7.fr/ig/fhir/core/StructureDefinition/fr-core-patient%7C2.2.0
+Authorization: {{auth}}
+Content-Type: application/fhir+json
+Accept: application/fhir+json
+
+{
+  "resourceType": "Patient",
+  "identifier": [
+    {
+      "use": "usual",
+      "type": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+            "code": "PI"
+          }
+        ]
+      },
+      "value": "123456",
+      "system": "http://hl7.org/fhir/identifier-use"
+    }
+  ],
+  "name": [
+    {
+      "use": "official",
+      "family": "TEST",
+      "given": [
+        "Fictif"
+      ]
+    }
+  ],
+  "gender": "female",
+  "birthDate": "1980-01-01"
+}
+
+
+### 12. Contrôle: expansion du jeu de valeurs (200 attendu)
+GET {{fhir}}/ValueSet/$expand?url=https://hl7.fr/ig/fhir/core/ValueSet/fr-core-vs-patient-identifier-use-pi
+Authorization: {{auth}}
+Accept: application/fhir+json
+
+
+### 13. Contrôle: autre binding required (Patient.gender) sans profil FR Core PI, profil de base R4
+POST {{fhir}}/Patient/$validate
+Authorization: {{auth}}
+Content-Type: application/fhir+json
+Accept: application/fhir+json
+
+{
+  "resourceType": "Patient",
+  "identifier": [
+    {
+      "use": "usual",
+      "type": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+            "code": "PI"
+          }
+        ]
+      },
+      "value": "123456",
+      "system": "https://example.org/sid/ipp"
+    }
+  ],
+  "name": [
+    {
+      "use": "official",
+      "family": "TEST",
+      "given": [
+        "Fictif"
+      ]
+    }
+  ],
+  "gender": "female",
+  "birthDate": "1980-01-01"
+}

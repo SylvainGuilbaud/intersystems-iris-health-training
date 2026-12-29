@@ -37,12 +37,13 @@ case "$CERT" in letsencrypt|selfsigned) ;; *) echo "ERROR: --cert letsencrypt|se
 
 # shellcheck disable=SC1091
 source cloudenv
-HOST="$PUBLIC_DNS"
+SSHHOST="$PUBLIC_DNS"                       # ssh/scp target (EC2 name)
+HOST="${PUBLIC_HOST:-$PUBLIC_DNS}"        # public name of the site: 63-177-72-122.sslip.io (valid Let's Encrypt certificate), see cloudenv
 REMOTE="intersystems-iris-health-training"
 PROJECT="iris-health-training"
 ISSUER="https://$HOST/auth/realms/iris"
 BACK="http://keycloak:8080/auth/realms/iris"
-SSH=(ssh -i "$ACCESS_KEY_FILENAME" -o ConnectTimeout=15 "$CLOUD_USERNAME@$HOST")
+SSH=(ssh -i "$ACCESS_KEY_FILENAME" -o ConnectTimeout=15 "$CLOUD_USERNAME@$SSHHOST")
 
 # on_host <label>: runs the bash script read on stdin on the AWS host (from the project directory)
 on_host() {
@@ -53,7 +54,7 @@ on_host() {
 }
 put() { # <local> <remote path relative to the project>
     echo "  -> copy $1 -> $2"
-    [ "$DRYRUN" = 1 ] || scp -q -i "$ACCESS_KEY_FILENAME" "$1" "$CLOUD_USERNAME@$HOST:$REMOTE/$2"
+    [ "$DRYRUN" = 1 ] || scp -q -i "$ACCESS_KEY_FILENAME" "$1" "$CLOUD_USERNAME@$SSHHOST:$REMOTE/$2"
 }
 # docker compose on the host: existing file + our override, project name of the running containers
 DC="PUBLIC_HOST=$HOST docker compose -p $PROJECT -f docker-compose.yml -f docker-compose.aws-keycloak.yml"

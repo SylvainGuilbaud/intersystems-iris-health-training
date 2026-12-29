@@ -41,7 +41,9 @@ services:
       KC_HTTP_RELATIVE_PATH: /auth
       KC_HOSTNAME: https://${PUBLIC_HOST:?set PUBLIC_HOST}/auth     # public URL = issuer of the tokens
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"                        # containers may use http://keycloak:8080/auth
-      KC_HOSTNAME_ADMIN: http://localhost:8180/auth                  # admin console only through an SSH tunnel
+      KC_HOSTNAME_ADMIN: https://formation.63-177-72-122.sslip.io/auth  # admin console: dedicated sslip.io name (nginx server block "formation")
+      # + one-off, stored in the DB (not in a file): realm master Frontend URL = https://<formation host>/auth, otherwise the admin console
+      #   iframe is loaded from KC_HOSTNAME and blocked (X-Frame-Options). kcadm.sh update realms/master -s attributes.frontendUrl=...
       KC_HTTP_ENABLED: "true"                                        # TLS is terminated by nginx
       KC_PROXY_HEADERS: xforwarded
       KC_HEALTH_ENABLED: "true"

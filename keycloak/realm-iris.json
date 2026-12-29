@@ -50,16 +50,18 @@
       "redirectUris": [
         "https://localhost/oauth2/callback",
         "https://localhost:8443/oauth2/callback",
-        "https://ec2-63-177-72-122.eu-central-1.compute.amazonaws.com/oauth2/callback"
+        "https://ec2-63-177-72-122.eu-central-1.compute.amazonaws.com/oauth2/callback",
+        "https://63-177-72-122.sslip.io/oauth2/callback"
       ],
       "webOrigins": [
         "https://localhost",
         "https://localhost:8443",
-        "https://ec2-63-177-72-122.eu-central-1.compute.amazonaws.com"
+        "https://ec2-63-177-72-122.eu-central-1.compute.amazonaws.com",
+        "https://63-177-72-122.sslip.io"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "https://localhost/*##https://ec2-63-177-72-122.eu-central-1.compute.amazonaws.com/*"
+        "post.logout.redirect.uris": "https://localhost/*##https://ec2-63-177-72-122.eu-central-1.compute.amazonaws.com/*##https://63-177-72-122.sslip.io/*"
       },
       "defaultClientScopes": [
         "web-origins",
