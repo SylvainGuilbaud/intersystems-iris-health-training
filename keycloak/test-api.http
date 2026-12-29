@@ -87,7 +87,7 @@ Authorization: Bearer {{token}}
 # The AWS certificate is self-signed (Let's Encrypt refuses EC2 names): REST Client must accept it, for example with the
 # VS Code setting "http.proxyStrictSSL": false. The AWS Keycloak admin console is NOT public (404): SSH tunnel, see the docs.
 
-@awsHost = ec2-63-177-72-122.eu-central-1.compute.amazonaws.com
+@awsHost = 63-177-72-122.sslip.io
 @awsKeycloak = https://{{awsHost}}/auth
 @awsIris = https://{{awsHost}}
 

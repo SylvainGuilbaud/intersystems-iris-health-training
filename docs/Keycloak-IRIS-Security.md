@@ -437,20 +437,29 @@ Il **ajoute** `docker-compose.aws-keycloak.yml` au `docker-compose.yml` déjà p
 
 | Élément | Valeur sur AWS |
 |---|---|
-| Adresse publique | `https://ec2-63-177-72-122.eu-central-1.compute.amazonaws.com` |
-| Keycloak | `https://ec2-63-177-72-122.eu-central-1.compute.amazonaws.com/auth/realms/iris` (mode **production**, base Postgres **dédiée** `…-keycloak-db`, volume `keycloak/db-data`) |
-| Portail IRIS | `https://ec2-63-177-72-122.eu-central-1.compute.amazonaws.com/iris-health-training-dev/csp/sys/UtilHome.csp` (connexion Keycloak via `oauth2-proxy`) |
+| Adresse publique | `https://63-177-72-122.sslip.io` (sslip.io résout `<ip-avec-tirets>.sslip.io` vers l'IP de l'hôte ; certificat Let's Encrypt valide) |
+| Keycloak | `https://63-177-72-122.sslip.io/auth/realms/iris` (mode **production**, base Postgres **dédiée** `…-keycloak-db`, volume `keycloak/db-data`) |
+| Portail IRIS | `https://63-177-72-122.sslip.io/iris-health-training-dev/csp/sys/UtilHome.csp` (connexion Keycloak via `oauth2-proxy`) |
 | Pages d'interopérabilité | `…/csp/healthshare/<espace>/EnsPortal.*` : même connexion Keycloak |
 | API HTTP | jeton Bearer, par exemple LAB-27 (`…/csp/healthshare/dglab/EnsLib.HL7.Service.HTTPService.cls?CfgItem=…`) |
-| Console d'administration Keycloak | **non publique** (404) : tunnel SSH, voir ci-dessous |
-| Configuration IRIS | instance `iris-health-training-dev` seulement (`prod` non configurée) |
+| Console d'administration Keycloak | `https://formation.63-177-72-122.sslip.io/auth/admin/` (nom dédié, voir ci-dessous) ; **404** sur le nom public `63-177-72-122.sslip.io` |
+| Configuration IRIS | instances `iris-health-training-dev` et `iris-health-training-prod` (`./configure-oidc.sh --target aws --instance both …`) |
 
 Seuls les ports 22, 80 et 443 sont joignables depuis Internet : Keycloak est donc servi par nginx sous `/auth`, jamais sur son port.
 
-**Certificat.** Let's Encrypt a **refusé** le nom `ec2-….compute.amazonaws.com` (politique de l'autorité : « forbidden by policy »). Le déploiement a basculé
-sur un certificat **auto-signé** valable 365 jours : les connexions sont chiffrées, mais le navigateur affiche un avertissement à accepter. Pour un vrai
-certificat il faut un **nom de domaine** qui vous appartient, pointé vers l'hôte ; relancer alors `./deploy-keycloak-aws.sh cert` après avoir remplacé
-`PUBLIC_HOST` et les URL (voir §9). Le renouvellement n'est pas automatisé. Un compte Let's Encrypt a été créé, sans adresse e-mail.
+**Certificat.** Let's Encrypt refuse les noms `ec2-….compute.amazonaws.com` (« forbidden by policy »). Le site utilise donc des noms **sslip.io**
+(`<ip-avec-tirets>.sslip.io`, wildcard DNS public) avec un vrai certificat Let's Encrypt (certbot webroot, ECDSA) :
+
+| Nom | Usage |
+|---|---|
+| `63-177-72-122.sslip.io` | site public : portail IRIS, Keycloak `/auth` (realm `iris`), oauth2-proxy ; certificat par défaut de nginx (`live/current`) |
+| `formation.63-177-72-122.sslip.io` | console d'administration Keycloak (`KC_HOSTNAME_ADMIN`) |
+| `pharma.63-177-72-122.sslip.io` | déploiement `~/pharma` |
+
+`./sslip-cert.sh [préfixe]` demande le certificat et recharge nginx ; les blocs `server` correspondants sont dans `nginx/tls.aws.conf`. `PUBLIC_HOST` (dans `cloudenv`)
+est le nom public ; `PUBLIC_DNS` ne sert plus qu'à SSH. **Le renouvellement n'est pas automatisé** (certificats valables 90 jours) : relancer `./sslip-cert.sh` et `./sslip-cert.sh formation`.
+Changer l'émetteur invalide les sessions et jetons existants : après un changement de `PUBLIC_HOST`, ajouter les URL de redirection au client `iris-portal`
+(console Keycloak ou `realm-iris.json`, qui n'est importé qu'au premier démarrage) puis relancer `./configure-oidc.sh`.
 
 **Mots de passe.** Les secrets sont générés **sur l'hôte** dans `keycloak/secrets.env` (mode 600) et n'ont jamais quitté la machine. Pour lire celui des comptes
 de démo (`iris.admin`, `iris.developer`, `iris.operator`, `iris.viewer`) :
@@ -460,13 +469,12 @@ source cloudenv
 ssh -i "$ACCESS_KEY_FILENAME" "$CLOUD_USERNAME@$PUBLIC_DNS" "grep IRIS_DEMO_USER_PASSWORD intersystems-iris-health-training/keycloak/secrets.env"
 ```
 
-**Console d'administration de Keycloak** (royaume `master`, compte `admin`, mot de passe `KC_BOOTSTRAP_ADMIN_PASSWORD` du même fichier) : ouvrir un tunnel
-puis aller sur <http://localhost:8180/auth/admin/>.
-
-```bash
-source cloudenv
-ssh -i "$ACCESS_KEY_FILENAME" -L 8180:localhost:8180 "$CLOUD_USERNAME@$PUBLIC_DNS"
-```
+**Console d'administration de Keycloak** : `https://formation.63-177-72-122.sslip.io/auth/admin/` (royaume `master`). Le compte `admin` créé au premier démarrage
+(`KC_BOOTSTRAP_ADMIN_*`) est temporaire : créer un administrateur permanent avec OTP, puis supprimer `admin`. Le *Frontend URL* du royaume `master` est
+`https://formation.63-177-72-122.sslip.io/auth` (sinon l'iframe de session, servie par `KC_HOSTNAME`, est bloquée par `X-Frame-Options`) :
+`kcadm.sh update realms/master -s attributes.frontendUrl=https://formation.63-177-72-122.sslip.io/auth` ; ce réglage est dans la base, pas dans un fichier.
+La console est **publique** : mot de passe fort + OTP indispensables. En cas de perte d'accès, recréer un administrateur depuis l'hôte (`kc.sh bootstrap-admin user`).
+Le tunnel SSH (`-L 8180:localhost:8180`) ne fonctionne plus pour la console depuis le changement de `KC_HOSTNAME_ADMIN`.
 
 **Tests REST Client sur AWS** : la deuxième moitié de [`keycloak/test-api.http`](../keycloak/test-api.http) (sections `A0` à `A5`) vise AWS : Keycloak joignable et issuer public, console non publique (404),
 redirection du portail, jeton, API avec jeton valide, falsifié et absent. Elle lit le secret du client `iris-service` d'AWS dans `keycloak/secrets.env` sous le nom `AWS_IRIS_SERVICE_CLIENT_SECRET`
@@ -484,7 +492,7 @@ au portail et ouvre « Production Configuration » (DGLAB) et « Users » (suppr
 - `build-cloud-angular.sh` détecte ce déploiement et n'écrase alors ni `docker-compose.yml` ni `nginx.conf` (modifié, **non exécuté**).
 - Le port 80 reste ouvert et sert encore le portail avec un mot de passe IRIS : choix volontaire, voir §6.
 - IRIS appelle Keycloak par l'adresse interne `http://keycloak:8080/auth/realms/iris` (`--backchannel`) tandis que l'émetteur des jetons est l'URL publique (`--issuer`) :
-  `./configure-oidc.sh --target aws --instance dev --issuer https://ec2-63-177-72-122.eu-central-1.compute.amazonaws.com/auth/realms/iris --backchannel http://keycloak:8080/auth/realms/iris`.
+  `./configure-oidc.sh --target aws --instance dev --issuer https://63-177-72-122.sslip.io/auth/realms/iris --backchannel http://keycloak:8080/auth/realms/iris`.
 - « Autoriser OAuth2 » au niveau de l'**instance** est activé par `adm.oidc` (il manquait sur AWS et rendait les cases des applications sans effet).
 
 ---
