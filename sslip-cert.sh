@@ -2,7 +2,7 @@
 # HTTPS for a <prefix>.<ip-with-dashes>.sslip.io name on the AWS host (e.g. formation.63-177-72-122.sslip.io):
 # gets a Let's Encrypt certificate (certbot webroot, ECDSA) into nginx/letsencrypt, then reloads nginx.
 # The nginx server block for the name must exist in nginx/tls.aws.conf (see the "formation" and "pharma" blocks,
-# certificate path /etc/letsencrypt/live/<name>/). Renewal is NOT automated: run again before expiry (90 days).
+# certificate path /etc/letsencrypt/live/<name>/). Renewal is automatic (cron on the host): see ./renew-certs.sh install | status.
 #
 # Usage: ./sslip-cert.sh [prefix]       e.g. ./sslip-cert.sh formation   (no prefix: 63-177-72-122.sslip.io itself, the public host)
 #   Prefix "formation" = Keycloak admin console: https://formation.<ip>.sslip.io/auth/admin/

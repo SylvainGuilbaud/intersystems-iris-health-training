@@ -457,7 +457,10 @@ Seuls les ports 22, 80 et 443 sont joignables depuis Internet : Keycloak est don
 | `pharma.63-177-72-122.sslip.io` | déploiement `~/pharma` |
 
 `./sslip-cert.sh [préfixe]` demande le certificat et recharge nginx ; les blocs `server` correspondants sont dans `nginx/tls.aws.conf`. `PUBLIC_HOST` (dans `cloudenv`)
-est le nom public ; `PUBLIC_DNS` ne sert plus qu'à SSH. **Le renouvellement n'est pas automatisé** (certificats valables 90 jours) : relancer `./sslip-cert.sh` et `./sslip-cert.sh formation`.
+est le nom public ; `PUBLIC_DNS` ne sert plus qu'à SSH. **Le renouvellement est automatique** (certificats valables 90 jours) : une tâche cron root sur l'hôte (`/etc/cron.d/iris-certs-renew`, 03:17 et 15:17) lance
+`renew-certs.sh run`, qui exécute `certbot renew` (ne renouvelle que sous 30 jours d'échéance, méthode webroot enregistrée dans `nginx/letsencrypt/renewal/`)
+puis recharge nginx ; journal dans `/var/log/iris-certs-renew.log`. Installation et contrôle depuis le poste : `./renew-certs.sh install | status | dry-run | uninstall`.
+Tout nouveau certificat obtenu avec `./sslip-cert.sh` est renouvelé de la même façon.
 Changer l'émetteur invalide les sessions et jetons existants : après un changement de `PUBLIC_HOST`, ajouter les URL de redirection au client `iris-portal`
 (console Keycloak ou `realm-iris.json`, qui n'est importé qu'au premier démarrage) puis relancer `./configure-oidc.sh`.
 
