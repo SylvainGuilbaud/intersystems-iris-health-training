@@ -2,10 +2,11 @@
 # (humao.rest-client): click "Send Request" above each request. No terminal needed.
 # Local version (Docker on this machine): keycloak/test-api.http. See docs/Keycloak-IRIS-Security.md, sections 4 and 9.
 #
-# TARGET: https://63-177-72-122.sslip.io  (nginx on 443, Keycloak under /auth, oauth2-proxy under /oauth2).
+# TARGET: https://formation.63-177-72-122.sslip.io  (ONE public name: nginx on 443, Keycloak under /auth, oauth2-proxy under /oauth2).
 #   The certificate is a real Let's Encrypt one (renewed automatically, see renew-certs.sh): REST Client verifies it,
 #   no "http.proxyStrictSSL": false needed (that setting was only for the old self-signed EC2 name).
-#   The Keycloak admin console has its own name: https://formation.63-177-72-122.sslip.io/auth/admin/ (request A0.d).
+#   The Keycloak admin console is on the same name: https://formation.63-177-72-122.sslip.io/auth/admin/ (request A0.b).
+#   The old name 63-177-72-122.sslip.io answers 301 to the new one (request A0.d).
 #
 # SECRET: AWS_IRIS_SERVICE_CLIENT_SECRET in keycloak/secrets.env (read through the link keycloak/.env). It is the secret of
 #   the client iris-service of the AWS Keycloak: ssh to the host and read IRIS_SERVICE_CLIENT_SECRET in
@@ -15,8 +16,8 @@
 # request A2, and request A4 ("without credential") would silently be authenticated.
 # The tokens last a few minutes: if A2 answers a login page, send A1 again.
 
-@host = 63-177-72-122.sslip.io
-@adminHost = formation.{{host}}
+@host = formation.63-177-72-122.sslip.io
+@oldHost = 63-177-72-122.sslip.io
 @keycloak = https://{{host}}/auth
 @iris = https://{{host}}
 @namespace = TRAINING
@@ -26,24 +27,20 @@
 # S256 in code_challenge_methods_supported
 GET {{keycloak}}/realms/iris/.well-known/openid-configuration
 
-### A0.b The Keycloak admin console and the master realm are NOT served on the public name
-# Expected: 404 (they are only served on the dedicated name, request A0.d)
-GET {{keycloak}}/admin/master/console/
+### A0.b The Keycloak admin console is served on the public name
+# Expected: 302 to /auth/admin/master/console/ (the console itself needs a browser and the admin login with OTP)
+# @no-redirect
+GET {{keycloak}}/admin/
 
-### A0.c The master realm is NOT served on the public name either
-# Expected: 404
+### A0.c The master realm: its issuer is the public name too
+# Expected: 200 and "issuer":"https://formation.63-177-72-122.sslip.io/auth/realms/master"
+# (realm attribute frontendUrl = KC_HOSTNAME, see docs/Keycloak-IRIS-Security.md), otherwise the console shows "Something went wrong".
 GET {{keycloak}}/realms/master/.well-known/openid-configuration
 
-### A0.d The admin console on its dedicated name
-# Expected: 302 to /auth/admin/master/console/ (the console itself needs a browser and the admin login with OTP).
-# The master realm's issuer must be this name too: "issuer":"https://formation.63-177-72-122.sslip.io/auth/realms/master"
-# (realm attribute frontendUrl, see docs/Keycloak-IRIS-Security.md), otherwise the console shows "Something went wrong".
+### A0.d The old name (without prefix) redirects to the new one
+# Expected: 301 with a Location header "https://formation.63-177-72-122.sslip.io/app/"
 # @no-redirect
-GET https://{{adminHost}}/auth/admin/
-
-### A0.e The master realm discovery on the admin name
-# Expected: 200 and "issuer":"https://formation.63-177-72-122.sslip.io/auth/realms/master"
-GET https://{{adminHost}}/auth/realms/master/.well-known/openid-configuration
+GET https://{{oldHost}}/app/
 
 ### A0.f The portal, without session, redirects to the Keycloak login
 # Expected: 302 with a Location header "https://63-177-72-122.sslip.io/auth/realms/iris/protocol/openid-connect/auth?...code_challenge_method=S256..."

@@ -3,7 +3,7 @@
 # See docs/Keycloak-IRIS-Security.md. Idempotent: every stage can be run again.
 #
 # Architecture: nginx (port 443, the only port open from the Internet besides 80) serves
-#   https://<host>/auth      Keycloak (admin console NOT public: SSH tunnel to 127.0.0.1:8180)
+#   https://<host>/auth      Keycloak, admin console included (/auth/admin/: strong password + OTP required)
 #   https://<host>/oauth2    oauth2-proxy (browser login for the IRIS portal)
 # The docker-compose.yml already on the host is NOT replaced: docker-compose.aws-keycloak.yml is added to it.
 #
@@ -194,8 +194,8 @@ stage_verify() {
     [ "$k" = "-k" ] && echo "  note: the certificate is not trusted by this machine (self-signed): using -k for the checks"
     chk() { printf '  %-58s ' "$1"; shift; "$@" | head -c 130 | tr '\n\r' '  '; echo; }
     chk "OIDC discovery (issuer must be the public https URL)" bash -c "curl -s $k -m 15 https://$HOST/auth/realms/iris/.well-known/openid-configuration | python3 -c \"import sys,json;d=json.load(sys.stdin);print('issuer =',d['issuer'])\""
-    chk "admin console is NOT public (expect 404)" curl -s $k -m 10 -o /dev/null -w "HTTP %{http_code}" "https://$HOST/auth/admin/master/console/"
-    chk "master realm is NOT public (expect 404)" curl -s $k -m 10 -o /dev/null -w "HTTP %{http_code}" "https://$HOST/auth/realms/master/.well-known/openid-configuration"
+    chk "admin console served on the public name (expect 200)" curl -s $k -m 10 -o /dev/null -w "HTTP %{http_code}" "https://$HOST/auth/admin/master/console/"
+    chk "master realm issuer is the public name too (expect 200)" bash -c "curl -s $k -m 10 https://$HOST/auth/realms/master/.well-known/openid-configuration | python3 -c \"import sys,json;print('issuer =',json.load(sys.stdin)['issuer'])\""
     chk "portal without session -> 302 to Keycloak" bash -c "curl -s $k -m 10 -o /dev/null -w 'HTTP %{http_code} -> ' -D - https://$HOST/iris-health-training-dev/csp/sys/UtilHome.csp | grep -iE '^(HTTP|location)' | head -2 | cut -c1-110 | tr '\n\r' '  '"
 }
 

@@ -469,32 +469,64 @@ Il **ajoute** `docker-compose.aws-keycloak.yml` au `docker-compose.yml` déjà p
 
 | Élément | Valeur sur AWS |
 |---|---|
-| Adresse publique | `https://63-177-72-122.sslip.io` (sslip.io résout `<ip-avec-tirets>.sslip.io` vers l'IP de l'hôte ; certificat Let's Encrypt valide) |
-| Keycloak | `https://63-177-72-122.sslip.io/auth/realms/iris` (mode **production**, base Postgres **dédiée** `…-keycloak-db`, volume `keycloak/db-data`) |
-| Portail IRIS | `https://63-177-72-122.sslip.io/iris-health-training-dev/csp/sys/UtilHome.csp` (connexion Keycloak via `oauth2-proxy`) |
+| Adresse publique | `https://formation.63-177-72-122.sslip.io` : **un seul nom** pour le portail, Keycloak et sa console (sslip.io résout `<préfixe>.<ip-avec-tirets>.sslip.io` vers l'IP de l'hôte ; certificat Let's Encrypt valide) |
+| Keycloak | `https://formation.63-177-72-122.sslip.io/auth/realms/iris` (mode **production**, base Postgres **dédiée** `…-keycloak-db`, volume `keycloak/db-data`) |
+| Portail IRIS | `https://formation.63-177-72-122.sslip.io/iris-health-training-dev/csp/sys/UtilHome.csp` (connexion Keycloak via `oauth2-proxy`) |
 | Pages d'interopérabilité | `…/csp/healthshare/<espace>/EnsPortal.*` : même connexion Keycloak |
 | API HTTP | jeton Bearer, par exemple LAB-27 (`…/csp/healthshare/dglab/EnsLib.HL7.Service.HTTPService.cls?CfgItem=…`) |
-| Console d'administration Keycloak | `https://formation.63-177-72-122.sslip.io/auth/admin/` (nom dédié, voir ci-dessous) ; **404** sur le nom public `63-177-72-122.sslip.io` |
+| Console d'administration Keycloak | `https://formation.63-177-72-122.sslip.io/auth/admin/` (publique : mot de passe fort + OTP, voir ci-dessous) |
 | Configuration IRIS | instances `iris-health-training-dev` et `iris-health-training-prod` (`./configure-oidc.sh --target aws --instance both …`) |
 
 Seuls les ports 22, 80 et 443 sont joignables depuis Internet : Keycloak est donc servi par nginx sous `/auth`, jamais sur son port.
 
-**Certificat.** Let's Encrypt refuse les noms `ec2-….compute.amazonaws.com` (« forbidden by policy »). Le site utilise donc des noms **sslip.io**
-(`<ip-avec-tirets>.sslip.io`, wildcard DNS public) avec un vrai certificat Let's Encrypt (certbot webroot, ECDSA) :
+**Certificat.** Let's Encrypt refuse les noms `ec2-….compute.amazonaws.com` (« forbidden by policy »). Le site utilise donc un nom **sslip.io** (wildcard DNS public)
+avec un vrai certificat Let's Encrypt (certbot webroot, ECDSA) :
 
 | Nom | Usage |
 |---|---|
-| `63-177-72-122.sslip.io` | site public : portail IRIS, Keycloak `/auth` (realm `iris`), oauth2-proxy ; certificat par défaut de nginx (`live/current`) |
-| `formation.63-177-72-122.sslip.io` | console d'administration Keycloak (`KC_HOSTNAME_ADMIN`) |
-| `pharma.63-177-72-122.sslip.io` | déploiement `~/pharma` |
+| `formation.63-177-72-122.sslip.io` | **le site** : portail IRIS, application Angular, Keycloak `/auth` (realm `iris`, console `master`), oauth2-proxy ; certificat par défaut de nginx (`live/current`) ; c'est `PUBLIC_HOST` et l'émetteur des jetons |
+| `63-177-72-122.sslip.io` | ancien nom, conservé : nginx répond **301** vers `formation.63-177-72-122.sslip.io` |
+| `pharma.63-177-72-122.sslip.io` | déploiement `~/pharma` (indépendant) |
 
-`./sslip-cert.sh [préfixe]` demande le certificat et recharge nginx ; les blocs `server` correspondants sont dans `nginx/tls.aws.conf`. `PUBLIC_HOST` (dans `cloudenv`)
-est le nom public ; `PUBLIC_DNS` ne sert plus qu'à SSH. **Le renouvellement est automatique** (certificats valables 90 jours) : une tâche cron root sur l'hôte (`/etc/cron.d/iris-certs-renew`, 03:17 et 15:17) lance
+`PUBLIC_HOST` (dans `cloudenv`) est le nom public ; `PUBLIC_DNS` ne sert plus qu'à SSH. **Le renouvellement est automatique** (certificats valables 90 jours) : une tâche cron root sur l'hôte (`/etc/cron.d/iris-certs-renew`, 03:17 et 15:17) lance
 `renew-certs.sh run`, qui exécute `certbot renew` (ne renouvelle que sous 30 jours d'échéance, méthode webroot enregistrée dans `nginx/letsencrypt/renewal/`)
 puis recharge nginx ; journal dans `/var/log/iris-certs-renew.log`. Installation et contrôle depuis le poste : `./renew-certs.sh install | status | dry-run | uninstall`.
 Tout nouveau certificat obtenu avec `./sslip-cert.sh` est renouvelé de la même façon.
 Changer l'émetteur invalide les sessions et jetons existants : après un changement de `PUBLIC_HOST`, ajouter les URL de redirection au client `iris-portal`
 (console Keycloak ou `realm-iris.json`, qui n'est importé qu'au premier démarrage) puis relancer `./configure-oidc.sh`.
+
+### Déclarer un nouveau site sur sslip.io
+
+sslip.io est un DNS public sans inscription : **tout** nom `<ce-que-vous-voulez>.<IP-avec-des-tirets>.sslip.io` se résout vers cette IP (ici `63.177.72.122` s'écrit `63-177-72-122`).
+Il n'y a donc rien à « déclarer » chez sslip.io ; il faut seulement un certificat et un bloc nginx pour le nom choisi. Exemple avec le préfixe `demo` :
+
+```bash
+# 1. Le nom se résout-il vers l'hôte ? (réponse attendue : 63.177.72.122)
+dig +short demo.63-177-72-122.sslip.io
+
+# 2. Certificat Let's Encrypt (défi HTTP-01 sur le port 80, déjà servi par nginx) + rechargement de nginx
+./sslip-cert.sh demo
+
+# 3. Bloc nginx du nouveau nom : copier le bloc « pharma » de nginx/tls.aws.conf, changer server_name et les deux chemins de certificat
+#    (/etc/letsencrypt/live/demo.63-177-72-122.sslip.io/...), puis l'envoyer sur l'hôte et recharger
+source cloudenv
+scp -i "$ACCESS_KEY_FILENAME" nginx/tls.aws.conf "$CLOUD_USERNAME@$PUBLIC_DNS:intersystems-iris-health-training/nginx/tls.aws.conf"
+ssh -i "$ACCESS_KEY_FILENAME" "$CLOUD_USERNAME@$PUBLIC_DNS" "docker exec iris-health-training-nginx nginx -t && docker exec iris-health-training-nginx nginx -s reload"
+
+# 4. Vérifier le certificat et la réponse
+curl -sI https://demo.63-177-72-122.sslip.io/ | head -3
+./renew-certs.sh status
+```
+
+Points à respecter :
+
+- **Ports** : 80 (défi HTTP-01 et redirections) et 443 ouverts dans le groupe de sécurité AWS.
+- **Ordre** : le certificat d'abord, puis le bloc nginx. Un bloc `ssl_certificate` qui pointe vers un fichier absent fait échouer `nginx -t`.
+- **Noms** : un certificat par nom (pas de joker, le défi DNS-01 n'est pas possible avec sslip.io). Let's Encrypt limite les demandes pour un même nom (5 certificats identiques par semaine) : ne pas redemander en boucle.
+- **Renouvellement** : automatique dès que le certificat existe (cron, voir ci-dessus) ; rien à faire.
+- **IP** : le nom suit l'IP. Sans IP élastique, un redémarrage de l'instance change l'IP et donc tous les noms (et leurs certificats).
+- **Sans prefixe** : `./sslip-cert.sh` (sans argument) demande le certificat de `63-177-72-122.sslip.io` lui-même.
+- **Supprimer un site** : retirer son bloc de `nginx/tls.aws.conf`, recharger nginx, puis `docker run --rm -v $PWD/nginx/letsencrypt:/etc/letsencrypt certbot/certbot delete --cert-name <nom>` sur l'hôte (avec `sudo`).
 
 **Mots de passe.** Les secrets sont générés **sur l'hôte** dans `keycloak/secrets.env` (mode 600) et n'ont jamais quitté la machine. Pour lire celui des comptes
 de démo (`iris.admin`, `iris.developer`, `iris.operator`, `iris.viewer`) :
@@ -504,19 +536,18 @@ source cloudenv
 ssh -i "$ACCESS_KEY_FILENAME" "$CLOUD_USERNAME@$PUBLIC_DNS" "grep IRIS_DEMO_USER_PASSWORD intersystems-iris-health-training/keycloak/secrets.env"
 ```
 
-**Console d'administration de Keycloak** : `https://formation.63-177-72-122.sslip.io/auth/admin/` (royaume `master`). Le compte `admin` créé au premier démarrage
-(`KC_BOOTSTRAP_ADMIN_*`) est temporaire : créer un administrateur permanent avec OTP, puis supprimer `admin`. Le *Frontend URL* du royaume `master` est
-`https://formation.63-177-72-122.sslip.io/auth` (sinon l'iframe de session, servie par `KC_HOSTNAME`, est bloquée par `X-Frame-Options`) :
-`kcadm.sh update realms/master -s attributes.frontendUrl=https://formation.63-177-72-122.sslip.io/auth` ; ce réglage est dans la base, pas dans un fichier.
-La console est **publique** : mot de passe fort + OTP indispensables. En cas de perte d'accès, recréer un administrateur depuis l'hôte (`kc.sh bootstrap-admin user`).
-Le tunnel SSH (`-L 8180:localhost:8180`) ne fonctionne plus pour la console depuis le changement de `KC_HOSTNAME_ADMIN`.
+**Console d'administration de Keycloak** : `https://formation.63-177-72-122.sslip.io/auth/admin/` (royaume `master`), sur le **même nom** que le site. Le compte `admin` créé au premier démarrage
+(`KC_BOOTSTRAP_ADMIN_*`) est temporaire : créer un administrateur permanent avec OTP, puis supprimer `admin` (fait). La console est **publique** : mot de passe fort + OTP indispensables,
+et la détection de force brute du royaume `master` est recommandée. `KC_HOSTNAME` est ce nom ; `KC_HOSTNAME_ADMIN` n'est plus défini. Le *Frontend URL* du royaume `master`
+(`https://formation.63-177-72-122.sslip.io/auth`, réglage de la base) doit rester identique à `KC_HOSTNAME`, sinon l'iframe de session est refusée (`X-Frame-Options`) et la console affiche « Something went wrong » :
+`kcadm.sh update realms/master -s attributes.frontendUrl=https://formation.63-177-72-122.sslip.io/auth`.
+En cas de perte d'accès, recréer un administrateur depuis l'hôte (`kc.sh bootstrap-admin user`).
 
-**Tests REST Client sur AWS** : [`keycloak/test-api-aws.http`](../keycloak/test-api-aws.http) (sections `A0` à `A5`) : Keycloak joignable et issuer public, console d'administration et royaume `master` absents du nom public (404)
-mais servis sur `formation.63-177-72-122.sslip.io`, redirection du portail, jeton, API avec jeton valide, falsifié et absent. Il lit le secret du client `iris-service` d'AWS dans `keycloak/secrets.env` sous le nom `AWS_IRIS_SERVICE_CLIENT_SECRET`
+**Tests REST Client sur AWS** : [`keycloak/test-api-aws.http`](../keycloak/test-api-aws.http) (sections `A0` à `A5`) : Keycloak joignable et issuer public, console d'administration et royaume `master` sur le nom public, ancien nom en 301, redirection du portail, jeton, API avec jeton valide, falsifié et absent. Il lit le secret du client `iris-service` d'AWS dans `keycloak/secrets.env` sous le nom `AWS_IRIS_SERVICE_CLIENT_SECRET`
 (valeur de `IRIS_SERVICE_CLIENT_SECRET` dans le `keycloak/secrets.env` de l'hôte). Le certificat est un vrai certificat Let's Encrypt : aucun réglage `proxyStrictSSL` n'est nécessaire. La requête A2 exige que la production de l'espace soit **en cours d'exécution** (suspendue : 500 sans corps, alors que l'authentification a réussi). La version locale reste [`keycloak/test-api.http`](../keycloak/test-api.http).
 Différence avec le local : la requête `A5` (portail avec un jeton machine seul) répond **302** vers la connexion Keycloak, pas 403 : sur AWS le portail est derrière `oauth2-proxy`, qu'un jeton Bearer ne remplace pas.
 
-**Vérifié sur AWS** : l'émetteur des jetons est l'URL publique HTTPS ; `/auth/admin` et `/auth/realms/master` répondent 404 ; le portail redirige vers Keycloak ;
+**Vérifié sur AWS** : l'émetteur des jetons est l'URL publique HTTPS ; la console `/auth/admin/` répond sur le nom public ; le portail redirige vers Keycloak ;
 un jeton valide donne `RSP^K11`, un jeton falsifié ou l'absence de jeton la page « Login IRIS » ; un utilisateur de test jetable avec le rôle `iris-admin` se connecte
 au portail et ouvre « Production Configuration » (DGLAB) et « Users » (supprimé ensuite). **Non vérifié** : un vrai navigateur sur AWS, le comportement avec un certificat de confiance.
 
@@ -527,7 +558,7 @@ au portail et ouvre « Production Configuration » (DGLAB) et « Users » (suppr
 - `build-cloud-angular.sh` détecte ce déploiement et n'écrase alors ni `docker-compose.yml` ni `nginx.conf` (modifié, **non exécuté**).
 - Le port 80 reste ouvert et sert encore le portail avec un mot de passe IRIS : choix volontaire, voir §6.
 - IRIS appelle Keycloak par l'adresse interne `http://keycloak:8080/auth/realms/iris` (`--backchannel`) tandis que l'émetteur des jetons est l'URL publique (`--issuer`) :
-  `./configure-oidc.sh --target aws --instance dev --issuer https://63-177-72-122.sslip.io/auth/realms/iris --backchannel http://keycloak:8080/auth/realms/iris`.
+  `./configure-oidc.sh --target aws --instance dev --issuer https://formation.63-177-72-122.sslip.io/auth/realms/iris --backchannel http://keycloak:8080/auth/realms/iris`.
 - « Autoriser OAuth2 » au niveau de l'**instance** est activé par `adm.oidc` (il manquait sur AWS et rendait les cases des applications sans effet).
 
 ---
