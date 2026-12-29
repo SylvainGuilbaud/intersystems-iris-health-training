@@ -19,7 +19,7 @@
 @adminHost = formation.{{host}}
 @keycloak = https://{{host}}/auth
 @iris = https://{{host}}
-@namespace = dglab
+@namespace = TRAINING
 
 ### A0.a Keycloak is up and the realm "iris" exists
 # Expected: 200 and "issuer":"https://63-177-72-122.sslip.io/auth/realms/iris" (the public URL, also found in the tokens),
