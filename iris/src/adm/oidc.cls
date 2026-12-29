@@ -28,7 +28,7 @@ Parameter RESOURCESERVER = "keycloak-iris-api";
 /// stays enabled on them: it is the break-glass access if Keycloak is down.
 /// The Management Portal is made of several web applications: all of them must accept the token,
 /// otherwise a page served by /csp/sys/sec (users, roles...) falls back to the login page.
-Parameter WEBAPPS = "/csp/healthshare/dglab,/csp/healthshare/training,/terminal,/csp/sys,/csp/sys/exp,/csp/sys/mgr,/csp/sys/op,/csp/sys/sec";
+Parameter WEBAPPS = "/csp/healthshare/training,/terminal,/csp/sys,/csp/sys/exp,/csp/sys/mgr,/csp/sys/op,/csp/sys/sec";
 
 /// Issuer of the Keycloak realm in use: the one given to Configure() (kept in ^adm.oidc), else the ISSUER parameter.
 ClassMethod Issuer() As %String
