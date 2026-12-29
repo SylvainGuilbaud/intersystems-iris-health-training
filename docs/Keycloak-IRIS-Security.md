@@ -197,7 +197,7 @@ La classe `adm.oidc` (fichier `iris/src/adm/oidc.cls`) crée, de façon **idempo
 1. les quatre rôles IRIS (`iris-admin`…), avec les rôles qu'ils accordent ; un rôle déjà créé est **mis à jour** si sa définition a changé ;
 2. la définition du serveur OAuth 2.0 « Keycloak » (endpoints explicites, sans découverte, donc sans que Keycloak soit démarré) ;
 3. le resource server `keycloak-iris-api` (audience `iris-api`, validation locale du JWT, utilisateur = `preferred_username`, rôles = `roles`) et son *mapping* sur le service `%Service_WebGateway` ;
-4. la méthode **OAuth2** sur les applications web : `/csp/healthshare/dglab`, `/csp/healthshare/training` et **les cinq applications du portail** (`/csp/sys`, `/exp`, `/mgr`, `/op`, `/sec`). Le mot de passe reste actif sur chacune.
+4. la méthode **OAuth2** sur les applications web : `/csp/healthshare/dglab`, `/csp/healthshare/training`, `/terminal` (WebTerminal) et **les cinq applications du portail** (`/csp/sys`, `/exp`, `/mgr`, `/op`, `/sec`). Le mot de passe reste actif sur chacune.
 
 Sur un conteneur **existant** :
 
@@ -473,6 +473,7 @@ Il **ajoute** `docker-compose.aws-keycloak.yml` au `docker-compose.yml` déjà p
 | Keycloak | `https://formation.63-177-72-122.sslip.io/auth/realms/iris` (mode **production**, base Postgres **dédiée** `…-keycloak-db`, volume `keycloak/db-data`) |
 | Portail IRIS | `https://formation.63-177-72-122.sslip.io/iris-health-training-dev/csp/sys/UtilHome.csp` (connexion Keycloak via `oauth2-proxy`) |
 | Pages d'interopérabilité | `…/csp/healthshare/<espace>/EnsPortal.*` : même connexion Keycloak |
+| WebTerminal | `https://formation.63-177-72-122.sslip.io/iris-health-training-dev/terminal/` : même connexion Keycloak (nginx `tls.aws.conf`, WebSocket compris) ; l'application IRIS `/terminal` a OAuth2 activé (`adm.oidc.WEBAPPS`). Nécessite un rôle suffisant (`iris-admin` : `%All`). Présente sur `dev` seulement |
 | API HTTP | jeton Bearer, par exemple LAB-27 (`…/csp/healthshare/dglab/EnsLib.HL7.Service.HTTPService.cls?CfgItem=…`) |
 | Console d'administration Keycloak | `https://formation.63-177-72-122.sslip.io/auth/admin/` (publique : mot de passe fort + OTP, voir ci-dessous) |
 | Configuration IRIS | instances `iris-health-training-dev` et `iris-health-training-prod` (`./configure-oidc.sh --target aws --instance both …`) |
