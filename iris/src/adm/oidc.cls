@@ -7,7 +7,7 @@
 ///
 /// What it configures:
 ///  1. IRIS roles named like the Keycloak realm roles (iris-admin, iris-developer, iris-operator, iris-viewer),
-///     each granting a built-in IRIS role: the roles of a token map to IRIS roles one to one, none is %All.
+///     each granting a built-in IRIS role: the roles of a token map to IRIS roles one to one; only iris-admin holds %All (full access, by decision).
 ///  2. The OAuth 2.0 server definition of the Keycloak realm (issuer must equal the "iss" claim of the tokens).
 ///  3. A resource server (audience iris-api) that validates the JWT locally and maps
 ///     claim preferred_username -> IRIS user and claim roles -> IRIS roles (SimpleAuthenticator).
@@ -96,7 +96,7 @@ ClassMethod EnsureInstanceOAuth2(pVerbose As %Boolean = 1) As %Status
 ClassMethod EnsureRoles(pVerbose As %Boolean = 1) As %Status
 {
 	Set tSC = $$$OK
-	Set tMap("iris-admin") = "%Manager,Interop_Operator_Role"
+	Set tMap("iris-admin") = "%All,%Manager,Interop_Operator_Role"
 	Set tMap("iris-developer") = "%Developer"
 	Set tMap("iris-operator") = "%Operator"
 	Set tMap("iris-viewer") = "Interop_Viewer_Role"

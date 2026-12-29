@@ -85,11 +85,11 @@ Deux chemins d'accès, **un seul mécanisme côté IRIS** (le jeton Keycloak) :
 | Portail de gestion (navigateur) | une personne | `oauth2-proxy` fait la connexion Keycloak et transmet le jeton à IRIS |
 | API HTTP (services HL7, REST, FHIR) | une application | l'appelant obtient un jeton (`client_credentials`) et l'envoie en `Bearer` |
 
-Les rôles Keycloak deviennent des rôles IRIS **du même nom** (aucun n'est `%All`) :
+Les rôles Keycloak deviennent des rôles IRIS **du même nom** (seul `iris-admin` détient `%All` : accès complet à l'instance, par choix) :
 
 | Rôle Keycloak = rôle IRIS | Accorde (rôles IRIS) | Pour quoi faire |
 |---|---|---|
-| `iris-admin` | `%Manager`, `Interop_Operator_Role` | administrer l'instance ; exploiter l'interopérabilité (accès aux espaces `DGLAB`, `TRAINING`…) |
+| `iris-admin` | `%All`, `%Manager`, `Interop_Operator_Role` | administrer l'instance ; exploiter l'interopérabilité (accès aux espaces `DGLAB`, `TRAINING`…) |
 | `iris-developer` | `%Developer` | développer |
 | `iris-operator` | `%Operator` | exploitation système |
 | `iris-viewer` | `Interop_Viewer_Role` | consulter l'interopérabilité (bases en lecture) |
@@ -376,7 +376,7 @@ Prérequis : étapes 1 à 7 faites, `127.0.0.1 keycloak` dans `/etc/hosts`. Les 
 | 2 | Se connecter en `iris.viewer` | accès au portail (page d'accueil) : l'utilisateur est authentifié |
 | 3 | Ouvrir *Système > Sécurité > Utilisateurs* (`.../csp/sys/sec/%25CSP.UI.Portal.Users.zen`) | **403** : `iris-viewer` n'a pas le droit d'administrer la sécurité (autorisation) |
 | 4 | Se déconnecter (`https://localhost/oauth2/sign_out`), puis se connecter en `iris.admin` | même page : **ouverte**, parce que le rôle `iris-admin` est accordé |
-| 5 | Dans le portail IRIS, *Sécurité > Utilisateurs* | l'utilisateur `iris.admin` a été **créé automatiquement**, avec le seul rôle `iris-admin` (pas `%All`) |
+| 5 | Dans le portail IRIS, *Sécurité > Utilisateurs* | l'utilisateur `iris.admin` a été **créé automatiquement**, avec le seul rôle `iris-admin` (qui accorde `%All`) |
 | 5 bis | Avec `iris.admin`, choisir l'espace `DGLAB` ou `TRAINING` (sélecteur d'espaces) puis *Interoperability > Configure > Production* | l'administrateur exploite l'interopérabilité (`Interop_Operator_Role`) ; avec `iris.viewer` la même page est visible en consultation (`Interop_Viewer_Role`) |
 | 6 | Dans la console Keycloak (`http://keycloak:8180/`), retirer un rôle à un utilisateur ou le désactiver, puis se reconnecter | la décision d'accès vient de Keycloak, pas d'IRIS |
 | 7 | Exécuter les trois `curl` du [§4.2](#42-une-api-protégée-par-jeton) | l'API accepte un **jeton** valide, refuse un jeton falsifié et l'absence de jeton |

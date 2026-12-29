@@ -48,7 +48,7 @@ reçoit le rôle IRIS `iris-admin`. Ce sont les **mêmes quatre rôles** que pou
 
 | Utilisateur LDAP | Groupe LDAP | Rôle IRIS obtenu | Rôles IRIS accordés (voir `adm.oidc`) |
 |---|---|---|---|
-| `ldap.admin` | `intersystems-Role-iris-admin` | `iris-admin` | `%Manager`, `Interop_Operator_Role` |
+| `ldap.admin` | `intersystems-Role-iris-admin` | `iris-admin` | `%All`, `%Manager`, `Interop_Operator_Role` |
 | `ldap.developer` | `intersystems-Role-iris-developer` | `iris-developer` | `%Developer` |
 | `ldap.operator` | `intersystems-Role-iris-operator` | `iris-operator` | `%Operator` |
 | `ldap.viewer` | `intersystems-Role-iris-viewer` | `iris-viewer` | `Interop_Viewer_Role` |
