@@ -1,0 +1,110 @@
+# Tests of the Keycloak-protected IRIS APIs on AWS - run them from VS Code with the REST Client extension
+# (humao.rest-client): click "Send Request" above each request. No terminal needed.
+# Local version (Docker on this machine): keycloak/test-api.http. See docs/Keycloak-IRIS-Security.md, sections 4 and 9.
+#
+# TARGET: https://63-177-72-122.sslip.io  (nginx on 443, Keycloak under /auth, oauth2-proxy under /oauth2).
+#   The certificate is a real Let's Encrypt one (renewed automatically, see renew-certs.sh): REST Client verifies it,
+#   no "http.proxyStrictSSL": false needed (that setting was only for the old self-signed EC2 name).
+#   The Keycloak admin console has its own name: https://formation.63-177-72-122.sslip.io/auth/admin/ (request A0.d).
+#
+# SECRET: AWS_IRIS_SERVICE_CLIENT_SECRET in keycloak/secrets.env (read through the link keycloak/.env). It is the secret of
+#   the client iris-service of the AWS Keycloak: ssh to the host and read IRIS_SERVICE_CLIENT_SECRET in
+#   intersystems-iris-health-training/keycloak/secrets.env.
+#
+# Every IRIS request carries "# @no-cookie-jar": REST Client would otherwise send back the IRIS session cookie opened by
+# request A2, and request A4 ("without credential") would silently be authenticated.
+# The tokens last a few minutes: if A2 answers a login page, send A1 again.
+
+@host = 63-177-72-122.sslip.io
+@adminHost = formation.{{host}}
+@keycloak = https://{{host}}/auth
+@iris = https://{{host}}
+@namespace = dglab
+
+### A0.a Keycloak is up and the realm "iris" exists
+# Expected: 200 and "issuer":"https://63-177-72-122.sslip.io/auth/realms/iris" (the public URL, also found in the tokens),
+# S256 in code_challenge_methods_supported
+GET {{keycloak}}/realms/iris/.well-known/openid-configuration
+
+### A0.b The Keycloak admin console and the master realm are NOT served on the public name
+# Expected: 404 (they are only served on the dedicated name, request A0.d)
+GET {{keycloak}}/admin/master/console/
+
+### A0.c The master realm is NOT served on the public name either
+# Expected: 404
+GET {{keycloak}}/realms/master/.well-known/openid-configuration
+
+### A0.d The admin console on its dedicated name
+# Expected: 302 to /auth/admin/master/console/ (the console itself needs a browser and the admin login with OTP).
+# The master realm's issuer must be this name too: "issuer":"https://formation.63-177-72-122.sslip.io/auth/realms/master"
+# (realm attribute frontendUrl, see docs/Keycloak-IRIS-Security.md), otherwise the console shows "Something went wrong".
+# @no-redirect
+GET https://{{adminHost}}/auth/admin/
+
+### A0.e The master realm discovery on the admin name
+# Expected: 200 and "issuer":"https://formation.63-177-72-122.sslip.io/auth/realms/master"
+GET https://{{adminHost}}/auth/realms/master/.well-known/openid-configuration
+
+### A0.f The portal, without session, redirects to the Keycloak login
+# Expected: 302 with a Location header "https://63-177-72-122.sslip.io/auth/realms/iris/protocol/openid-connect/auth?...code_challenge_method=S256..."
+# @no-redirect
+GET {{iris}}/iris-health-training-dev/csp/sys/UtilHome.csp
+
+### A0.g The Angular application is served over HTTPS
+# Expected: 200
+GET {{iris}}/app/
+
+### A1. Get an access token (client_credentials, client iris-service)
+# Expected: 200 and a JSON body with "access_token"; the token's issuer is https://63-177-72-122.sslip.io/auth/realms/iris
+# @name login
+POST {{keycloak}}/realms/iris/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&client_id=iris-service&client_secret={{$dotenv AWS_IRIS_SERVICE_CLIENT_SECRET}}
+
+###
+@token = {{login.response.body.$.access_token}}
+
+### A2. HL7 LAB-27 with a VALID token
+# Expected: 200 and an RSP^K11 answer (MSA|AA, QAK|Q1|OK): the request is authenticated by the Keycloak token.
+# The production of the namespace must be RUNNING: if it is Suspended or Stopped, the authentication still succeeds (no
+# "Login IRIS" page, unlike A3 and A4) but the service answers 500 with an empty body. Check it in the portal:
+# Interoperability > Configure > Production, namespace {{namespace}}.
+# @no-cookie-jar
+POST {{iris}}/iris-health-training-dev/csp/healthshare/{{namespace}}/EnsLib.HL7.Service.HTTPService.cls?CfgItem=LAW%20LAB-27%20Query%20for%20AWOS%20-%20HTTP
+Authorization: Bearer {{token}}
+Content-Type: text/plain
+
+MSH|^~\&|ANALYZER|LAB|LIS|LAB|20261113190000||QBP^Q11^QBP_Q11|QBP1|P|2.5.1|||NE|AL||UNICODE UTF-8|||LAB-27^IHE
+QPD|WOS^Work Order Step^IHE_LABTF|Q1|CT99
+RCP|I||R
+
+### A3. The same request with a TAMPERED token (a character is appended to the signature)
+# Expected: 200 but an HTML "Login IRIS" page, no RSP^K11: the signature is rejected.
+# (Do not "tamper" by replacing the last character: it carries only 2 useful bits, so some replacements give the same signature.)
+# @no-cookie-jar
+POST {{iris}}/iris-health-training-dev/csp/healthshare/{{namespace}}/EnsLib.HL7.Service.HTTPService.cls?CfgItem=LAW%20LAB-27%20Query%20for%20AWOS%20-%20HTTP
+Authorization: Bearer {{token}}x
+Content-Type: text/plain
+
+MSH|^~\&|ANALYZER|LAB|LIS|LAB|20261113190000||QBP^Q11^QBP_Q11|QBP1|P|2.5.1|||NE|AL||UNICODE UTF-8|||LAB-27^IHE
+QPD|WOS^Work Order Step^IHE_LABTF|Q1|CT99
+RCP|I||R
+
+### A4. The same request WITHOUT any credential
+# Expected: 200 but an HTML "Login IRIS" page, no RSP^K11
+# @no-cookie-jar
+POST {{iris}}/iris-health-training-dev/csp/healthshare/{{namespace}}/EnsLib.HL7.Service.HTTPService.cls?CfgItem=LAW%20LAB-27%20Query%20for%20AWOS%20-%20HTTP
+Content-Type: text/plain
+
+MSH|^~\&|ANALYZER|LAB|LIS|LAB|20261113190000||QBP^Q11^QBP_Q11|QBP1|P|2.5.1|||NE|AL||UNICODE UTF-8|||LAB-27^IHE
+QPD|WOS^Work Order Step^IHE_LABTF|Q1|CT99
+RCP|I||R
+
+### A5. The portal with a machine token alone
+# Expected: 302 (to the Keycloak login). On AWS the portal sits behind oauth2-proxy: a bearer token does not replace the
+# browser login (unlike the local port 80, where the same request answers 403 for an account without role).
+# @no-redirect
+# @no-cookie-jar
+GET {{iris}}/iris-health-training-dev/csp/sys/sec/%25CSP.UI.Portal.Users.zen
+Authorization: Bearer {{token}}

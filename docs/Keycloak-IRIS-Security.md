@@ -479,9 +479,9 @@ ssh -i "$ACCESS_KEY_FILENAME" "$CLOUD_USERNAME@$PUBLIC_DNS" "grep IRIS_DEMO_USER
 La console est **publique** : mot de passe fort + OTP indispensables. En cas de perte d'accès, recréer un administrateur depuis l'hôte (`kc.sh bootstrap-admin user`).
 Le tunnel SSH (`-L 8180:localhost:8180`) ne fonctionne plus pour la console depuis le changement de `KC_HOSTNAME_ADMIN`.
 
-**Tests REST Client sur AWS** : la deuxième moitié de [`keycloak/test-api.http`](../keycloak/test-api.http) (sections `A0` à `A5`) vise AWS : Keycloak joignable et issuer public, console non publique (404),
-redirection du portail, jeton, API avec jeton valide, falsifié et absent. Elle lit le secret du client `iris-service` d'AWS dans `keycloak/secrets.env` sous le nom `AWS_IRIS_SERVICE_CLIENT_SECRET`
-(valeur de `IRIS_SERVICE_CLIENT_SECRET` dans le `keycloak/secrets.env` de l'hôte). Le certificat étant auto-signé, REST Client doit l'accepter (réglage VS Code `"http.proxyStrictSSL": false`, **non vérifié** chez vous).
+**Tests REST Client sur AWS** : [`keycloak/test-api-aws.http`](../keycloak/test-api-aws.http) (sections `A0` à `A5`) : Keycloak joignable et issuer public, console d'administration et royaume `master` absents du nom public (404)
+mais servis sur `formation.63-177-72-122.sslip.io`, redirection du portail, jeton, API avec jeton valide, falsifié et absent. Il lit le secret du client `iris-service` d'AWS dans `keycloak/secrets.env` sous le nom `AWS_IRIS_SERVICE_CLIENT_SECRET`
+(valeur de `IRIS_SERVICE_CLIENT_SECRET` dans le `keycloak/secrets.env` de l'hôte). Le certificat est un vrai certificat Let's Encrypt : aucun réglage `proxyStrictSSL` n'est nécessaire. La requête A2 exige que la production de l'espace soit **en cours d'exécution** (suspendue : 500 sans corps, alors que l'authentification a réussi). La version locale reste [`keycloak/test-api.http`](../keycloak/test-api.http).
 Différence avec le local : la requête `A5` (portail avec un jeton machine seul) répond **302** vers la connexion Keycloak, pas 403 : sur AWS le portail est derrière `oauth2-proxy`, qu'un jeton Bearer ne remplace pas.
 
 **Vérifié sur AWS** : l'émetteur des jetons est l'URL publique HTTPS ; `/auth/admin` et `/auth/realms/master` répondent 404 ; le portail redirige vers Keycloak ;
